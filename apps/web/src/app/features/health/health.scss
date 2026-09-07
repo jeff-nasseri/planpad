@@ -1,0 +1,217 @@
+.health-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 4px;
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: 12px;
+  width: fit-content;
+}
+
+.health-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--pp-text);
+  }
+
+  &.active {
+    background: var(--pp-amber);
+    color: var(--pp-on-amber);
+  }
+}
+
+.health-blurb {
+  margin: 10px 0 18px;
+  color: var(--pp-faint);
+  font-size: 13px;
+}
+
+.health-board {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.health-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---- Entries (collapsible groups of tables) ---- */
+.entry-card {
+  padding: 14px 14px 16px;
+}
+
+.entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  border-radius: 8px;
+  cursor: pointer;
+  flex: none;
+
+  &:hover {
+    background: var(--pp-amber-tint-soft, rgba(0, 0, 0, 0.05));
+    color: var(--pp-text);
+  }
+}
+
+.entry-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pp-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 8px;
+
+  &:hover,
+  &:focus {
+    border-color: var(--pp-border);
+    background: var(--pp-surface);
+    outline: none;
+  }
+}
+
+.entry-count {
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  flex: none;
+}
+
+.entry-add {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 12px;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.entry-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  border-radius: 8px;
+  cursor: pointer;
+  flex: none;
+
+  &:hover {
+    background: var(--pp-amber-tint-soft, rgba(0, 0, 0, 0.05));
+    color: var(--pp-text);
+  }
+  &.danger:hover {
+    color: var(--pp-level-critical);
+  }
+
+  mat-icon {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+  }
+}
+
+.entry-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.entry-table {
+  border: 1px dashed var(--pp-border);
+  border-radius: 12px;
+  padding: 8px;
+  background: transparent;
+}
+
+.entry-table-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 8px;
+}
+
+.entry-drag {
+  cursor: grab;
+  color: var(--pp-faint);
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.entry-table-name {
+  flex: 1;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pp-faint);
+}
+
+.entry-empty {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px dashed var(--pp-border);
+  border-radius: 12px;
+  font-size: 11px;
+  color: var(--pp-faint);
+  text-align: center;
+}
+
+/* CDK drag-drop visuals for tables inside an entry. */
+.entry-table.cdk-drag-preview {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  background: var(--pp-card, var(--pp-surface));
+}
+.entry-table.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+.entry-tables.cdk-drop-list-dragging .entry-table:not(.cdk-drag-placeholder) {
+  transition: transform 0.18s cubic-bezier(0, 0, 0.2, 1);
+}

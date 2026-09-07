@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit fun entry' : 'New fun entry' }}</h2>
+<mat-dialog-content>
+  <label class="pp-label">Date</label>
+  <input
+    class="pp-input"
+    type="date"
+    [ngModel]="date()"
+    (ngModelChange)="date.set($event)"
+    cdkFocusInitial
+  />
+
+  <label class="pp-label field-gap">Level (0 = low · 10 = high)</label>
+  <div class="level-row">
+    <input
+      class="pp-range"
+      type="range"
+      min="0"
+      max="10"
+      step="1"
+      [style.background]="rangeFill()"
+      [ngModel]="level()"
+      (ngModelChange)="setLevel($event)"
+    />
+    <span class="level-val">{{ level() }}/10</span>
+  </div>
+
+  <label class="pp-label field-gap">Description</label>
+  <textarea
+    class="pp-textarea"
+    rows="3"
+    [ngModel]="description()"
+    (ngModelChange)="description.set($event)"
+    placeholder="What did you enjoy?"
+  ></textarea>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Add' }}
+  </button>
+</mat-dialog-actions>

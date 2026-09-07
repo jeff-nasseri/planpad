@@ -1,0 +1,556 @@
+/* ============================================================
+   Week detail — Candlelit Planner
+   ============================================================ */
+
+.wd-head {
+  margin-bottom: 24px;
+}
+.back-link {
+  display: inline-block;
+  font-family: var(--pp-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-amber-text);
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+.back-link:hover {
+  color: var(--pp-amber-hi);
+}
+.wd-head h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+}
+.wd-range {
+  font-family: var(--pp-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-muted);
+  margin-top: 8px;
+}
+
+/* shared card head (matches dashboard) */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.card-meta {
+  font-family: var(--pp-mono);
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  margin-left: auto;
+  letter-spacing: 0.06em;
+}
+.ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ic mat-icon {
+  font-size: 15px;
+  height: 15px;
+  width: 15px;
+}
+.ic.amber {
+  background: var(--pp-amber-tint);
+}
+.ic.amber mat-icon {
+  color: var(--pp-amber-text);
+}
+.ic.sage {
+  background: var(--pp-sage-tint);
+}
+.ic.sage mat-icon {
+  color: var(--pp-sage-text);
+}
+
+/* opens the routine's week timeline (Gantt) dialog */
+.wd-timeline-btn {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-meta + .wd-timeline-btn {
+  margin-left: 6px;
+}
+.wd-timeline-btn:hover {
+  background: var(--pp-amber-tint);
+  color: var(--pp-amber-text);
+}
+.wd-timeline-btn mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+
+/* layout */
+.wd-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 28px;
+}
+.wd-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pp-card {
+  padding: 22px 24px;
+}
+
+/* Routine assignment */
+.wd-routine .pp-label {
+  margin-bottom: 7px;
+}
+.wd-routine-select {
+  margin-bottom: -1.25em;
+}
+
+/* Checklist (dashboard .check-row pattern), grouped by day of week */
+.wd-day-groups {
+  display: flex;
+  flex-direction: column;
+}
+.wd-day-group {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.wd-day-group + .wd-day-group {
+  border-top: 1px solid var(--pp-border-soft);
+}
+.wd-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 6px;
+  border-radius: 9px;
+}
+.wd-day-group.weekend .wd-day-head {
+  background: var(--pp-sage-wash);
+}
+.wd-day-name {
+  font-family: var(--pp-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+.wd-day-name.weekend {
+  color: var(--pp-sage-text);
+}
+.wd-day-count {
+  font-family: var(--pp-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+}
+
+.wd-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 11px;
+}
+/* Items filed under a category shift right so the hierarchy reads at a glance. */
+.check-row.indented {
+  margin-left: 26px;
+}
+
+/* Day fold chevron */
+.wd-day-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  border-radius: 7px;
+  cursor: pointer;
+  flex: none;
+
+  mat-icon {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+  }
+  &:hover {
+    background: var(--pp-amber-tint-soft, rgba(0, 0, 0, 0.05));
+    color: var(--pp-text);
+  }
+}
+
+/* Category sub-headers inside a day (colour token set by .cat-<color>). */
+.cat-amber {
+  --cat: var(--pp-amber);
+}
+.cat-sage {
+  --cat: var(--pp-sage);
+}
+.cat-rose {
+  --cat: var(--pp-level-critical);
+}
+.cat-sky {
+  --cat: #5b9bd5;
+}
+.cat-violet {
+  --cat: #8b7cd8;
+}
+.wd-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 2px;
+}
+.wd-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cat, var(--pp-amber));
+  flex: none;
+}
+.wd-cat-name {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cat, var(--pp-faint));
+}
+.check-row.done {
+  background: var(--pp-sage-wash);
+}
+.cb {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--pp-border-dash);
+  background: transparent;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cb:hover {
+  border-color: var(--pp-amber);
+}
+/* At rest the two controls read as green (approve) and red (deny): a small
+   green border on the check, a small mid-opacity red border on the deny. */
+.cb.done,
+.cb.done:hover {
+  border-color: var(--pp-sage);
+}
+.cb.deny {
+  border-color: color-mix(in srgb, var(--pp-level-critical) 50%, transparent);
+}
+.cb.checked {
+  background: var(--pp-sage);
+  border-color: var(--pp-sage);
+}
+.cb-group {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.cb.deny:hover {
+  border-color: var(--pp-level-critical);
+}
+.cb.deny.checked {
+  background: var(--pp-level-critical);
+  border-color: var(--pp-level-critical);
+}
+.cb.deny.checked mat-icon {
+  color: #fff;
+}
+.cb mat-icon {
+  font-size: 13px;
+  height: 13px;
+  width: 13px;
+  color: var(--pp-on-amber);
+}
+.ci-title {
+  flex: 1;
+  font-size: 14px;
+  color: var(--pp-text);
+}
+.check-row.done .ci-title {
+  text-decoration: line-through;
+  color: var(--pp-faint);
+}
+.check-row.denied {
+  background: var(--pp-level-critical-tint);
+}
+.check-row.denied .ci-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--pp-level-critical);
+  color: var(--pp-faint);
+}
+.ci-time {
+  font-family: var(--pp-mono);
+  font-size: 10px;
+  color: var(--pp-faint);
+  min-width: 0;
+}
+
+/* Extra (non-routine) tasks */
+.wd-extra {
+  margin-top: 18px;
+}
+.wd-extra-sub {
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  margin: 2px 0 14px;
+  letter-spacing: 0.02em;
+}
+.wd-extra-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wd-extra-day {
+  width: 110px;
+  flex: none;
+}
+.wd-extra-input {
+  flex: 1;
+  min-width: 0;
+}
+.wd-extra-add {
+  flex: none;
+  padding: 8px 12px;
+}
+.wd-extra-day-head {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--pp-faint);
+  padding: 10px 12px 2px;
+}
+.check-row.extra {
+  padding: 8px 10px;
+}
+.wd-extra-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  border-radius: 7px;
+  cursor: pointer;
+  flex: none;
+
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+  }
+  &:hover {
+    color: var(--pp-level-critical);
+  }
+}
+.wd-extra-empty {
+  padding: 12px;
+  font-size: 11px;
+  color: var(--pp-faint);
+}
+
+/* Report */
+.wd-report-pct {
+  font-family: var(--pp-mono);
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--pp-sage-text);
+  line-height: 1;
+  margin-bottom: 16px;
+}
+.wd-report-pct span {
+  font-size: 20px;
+  color: var(--pp-faint);
+  margin-left: 2px;
+}
+.wd-report-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+.wd-stat {
+  background: var(--pp-surface-2);
+  border: 1px solid var(--pp-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.wd-stat .num {
+  font-family: var(--pp-mono);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--pp-text);
+  line-height: 1;
+}
+.wd-stat .num.sage {
+  color: var(--pp-sage-text);
+}
+.wd-stat .lbl {
+  font-family: var(--pp-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pp-faint);
+  margin-top: 8px;
+}
+.wd-report-empty {
+  font-family: var(--pp-mono);
+  font-size: 12px;
+  color: var(--pp-faint);
+}
+
+/* Notes */
+.wd-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.wd-notes-head .pp-eyebrow {
+  margin: 0;
+}
+.pp-btn mat-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+}
+
+.wd-note-form {
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+.wd-note-form-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.wd-note-date {
+  width: 190px;
+}
+.wd-note-title-field {
+  flex: 1;
+  min-width: 200px;
+}
+.wd-note-editor {
+  margin-bottom: 8px;
+}
+.wd-note-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.wd-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wd-note {
+  padding: 16px 20px;
+}
+.wd-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.wd-note-meta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.wd-note-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--pp-text);
+}
+.wd-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--pp-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 9px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.icon-btn:hover {
+  background: var(--pp-amber-tint-soft);
+  color: var(--pp-amber-text);
+}
+.icon-btn.danger:hover {
+  background: var(--pp-rose-tint);
+  color: var(--pp-rose);
+}
+.icon-btn mat-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+}
+.wd-note-empty {
+  color: var(--pp-muted);
+  font-style: italic;
+  margin: 8px 0 0;
+}
+
+@media (max-width: 880px) {
+  .wd-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,283 @@
+<div class="pp-page mc">
+  <div class="mc-head">
+    <a class="back-link mono" routerLink="/costs">← Costs</a>
+    <h1>{{ title() }}</h1>
+    <div class="mc-sub mono">MONTH COSTS</div>
+  </div>
+
+  @if (loading() && !detail()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && !detail()) {
+    <div class="pp-empty">
+      <mat-icon>event_busy</mat-icon>
+      <p>That month doesn't exist — check the address, or head back to <a routerLink="/costs">Costs</a>.</p>
+    </div>
+  }
+
+  @if (detail(); as d) {
+    <div class="mc-grid">
+      <!-- Left: group mapping + costs -->
+      <div class="mc-main">
+        <div class="pp-card mc-map">
+          <div class="card-head">
+            <span class="ic amber"><mat-icon>payments</mat-icon></span>
+            <span class="card-title">Monthly expenses</span>
+          </div>
+          <label class="pp-label" for="mc-group-select">Cost group for this month</label>
+          <select
+            id="mc-group-select"
+            class="pp-select full-width"
+            [ngModel]="d.costGroupId != null ? '' + d.costGroupId : ''"
+            (ngModelChange)="assignGroup($event)"
+          >
+            <option value="">None</option>
+            @for (g of groups(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+
+          @if (d.costGroupId != null) {
+            @if (groupItemsOf(d).length) {
+              <div class="cost-items">
+                @for (item of groupItemsOf(d); track item.id) {
+                  <div class="cost-item expandable" (click)="toggleExpanded(item)">
+                    <mat-icon class="mc-expand-icon">{{
+                      isExpanded(item) ? 'expand_more' : 'chevron_right'
+                    }}</mat-icon>
+                    <div class="cost-main">
+                      <span class="cost-title">{{ item.title }}</span>
+                      @if (categoryName(item.categoryId)) {
+                        <span class="pp-chip cat">{{ categoryName(item.categoryId) }}</span>
+                      }
+                      @if (item.description) {
+                        <span class="cost-desc" [matTooltip]="item.description">{{ item.description }}</span>
+                      }
+                    </div>
+                    @if (item.actuals.length) {
+                      <span
+                        class="mc-actual-badge mono"
+                        [class.over]="isOver(item)"
+                        matTooltip="Recorded actual vs predicted"
+                      >
+                        {{ actualText(item) }}
+                      </span>
+                    }
+                    <span class="cost-amount mono">{{ money(item.expense, item.currency) }}</span>
+                  </div>
+
+                  @if (isExpanded(item)) {
+                    <div class="mc-actuals" (click)="$event.stopPropagation()">
+                      <div class="mc-actuals-head mono">
+                        ACTUALS — what you really spent ({{ item.title }} is predicted at
+                        {{ money(item.expense, item.currency) }})
+                      </div>
+                      @for (actual of item.actuals; track actual.id) {
+                        <div class="mc-actual-row">
+                          @if (editingActualId() === actual.id) {
+                            <input
+                              class="pp-input mc-a-title"
+                              [ngModel]="editTitle()"
+                              (ngModelChange)="editTitle.set($event)"
+                              (keydown.enter)="saveEditActual(item, actual)"
+                              aria-label="Actual title"
+                            />
+                            <input
+                              class="pp-input mc-a-amount"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              [ngModel]="editExpense()"
+                              (ngModelChange)="editExpense.set($event)"
+                              (keydown.enter)="saveEditActual(item, actual)"
+                              aria-label="Actual amount"
+                            />
+                            <button
+                              type="button"
+                              class="mc-a-btn"
+                              [disabled]="!canSaveActual()"
+                              (click)="saveEditActual(item, actual)"
+                              matTooltip="Save"
+                            >
+                              <mat-icon>check</mat-icon>
+                            </button>
+                            <button type="button" class="mc-a-btn" (click)="cancelEditActual()" matTooltip="Cancel">
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          } @else {
+                            <span class="mc-a-name">{{ actual.title }}</span>
+                            <span class="mc-a-val mono">{{ money(actual.expense, actual.currency) }}</span>
+                            <button type="button" class="mc-a-btn" (click)="startEditActual(actual)" matTooltip="Edit">
+                              <mat-icon>edit</mat-icon>
+                            </button>
+                            <button
+                              type="button"
+                              class="mc-a-btn danger"
+                              (click)="deleteActual(item, actual)"
+                              matTooltip="Delete"
+                            >
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          }
+                        </div>
+                      }
+                      <div class="mc-actual-add">
+                        <input
+                          class="pp-input mc-a-title"
+                          placeholder="e.g. Potatoes"
+                          [ngModel]="draftOf(item).title"
+                          (ngModelChange)="setDraft(item, { title: $event })"
+                          (keydown.enter)="addActual(item)"
+                          aria-label="New actual title"
+                        />
+                        <input
+                          class="pp-input mc-a-amount"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          [ngModel]="draftOf(item).expense"
+                          (ngModelChange)="setDraft(item, { expense: $event })"
+                          (keydown.enter)="addActual(item)"
+                          aria-label="New actual amount"
+                        />
+                        <button
+                          type="button"
+                          class="pp-btn ghost mc-a-add"
+                          [disabled]="!canAddActual(item)"
+                          (click)="addActual(item)"
+                        >
+                          <mat-icon>add</mat-icon> Add
+                        </button>
+                      </div>
+                      @if (item.actuals.length) {
+                        <div class="mc-actual-sum mono" [class.over]="isOver(item)">
+                          ACTUAL {{ actualText(item) }} PREDICTED
+                        </div>
+                      } @else {
+                        <div class="mc-actuals-empty mono">
+                          Nothing recorded yet — add what you actually spent.
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+              <p class="mc-map-hint mono">
+                From “{{ d.groupName }}” — click a cost to record what you actually spent; edit the
+                monthly costs themselves on the Costs page.
+              </p>
+            } @else {
+              <p class="no-items">“{{ d.groupName }}” has no costs yet.</p>
+            }
+          } @else {
+            <p class="no-items">No cost group mapped to this month. Pick one above.</p>
+          }
+
+          @if (d.orphanActuals.length) {
+            <div class="mc-orphans">
+              <div class="mc-orphans-head mono">
+                RECORDED UNDER COSTS NOT IN THIS MONTH'S GROUP — still counted as spent
+              </div>
+              @for (orphan of d.orphanActuals; track orphan.id) {
+                <div class="mc-actual-row">
+                  <span class="mc-a-name">
+                    {{ orphan.title }}
+                    <span class="mc-orphan-src">({{ orphan.costTitle }})</span>
+                  </span>
+                  <span class="mc-a-val mono">{{ money(orphan.expense, orphan.currency) }}</span>
+                  <button
+                    type="button"
+                    class="mc-a-btn danger"
+                    (click)="deleteOrphan(orphan)"
+                    matTooltip="Delete this record"
+                    aria-label="Delete this record"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Extra one-off costs -->
+        <div class="pp-card mc-extras">
+          <div class="card-head">
+            <span class="ic amber"><mat-icon>add_shopping_cart</mat-icon></span>
+            <span class="card-title">Extra costs</span>
+            @if (d.extras.length) {
+              <span class="card-meta">{{ d.extras.length }} EXTRA</span>
+            }
+            <button class="pp-btn ghost mc-add-extra" type="button" (click)="addExtra()">
+              <mat-icon>add</mat-icon> Add extra cost
+            </button>
+          </div>
+          <p class="mc-extras-sub mono">One-off costs of this month — not part of the monthly group.</p>
+
+          @if (d.extras.length) {
+            <div class="cost-items">
+              @for (extra of d.extras; track extra.id) {
+                <div class="cost-item">
+                  <div class="cost-main">
+                    <span class="cost-title">{{ extra.title }}</span>
+                    @if (categoryName(extra.categoryId)) {
+                      <span class="pp-chip cat">{{ categoryName(extra.categoryId) }}</span>
+                    }
+                    @if (extra.description) {
+                      <span class="cost-desc" [matTooltip]="extra.description">{{ extra.description }}</span>
+                    }
+                  </div>
+                  <span class="cost-amount mono">{{ money(extra.expense, extra.currency) }}</span>
+                  <button mat-icon-button matTooltip="Edit" (click)="editExtra(extra)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" matTooltip="Delete" (click)="deleteExtra(extra)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="no-items">No extra costs this month.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Right: report -->
+      <div class="mc-side">
+        <div class="pp-card mc-report">
+          <div class="card-head">
+            <span class="ic sage"><mat-icon>insights</mat-icon></span>
+            <span class="card-title">Report</span>
+            <span class="card-meta">{{ d.report.itemCount }} COSTS</span>
+          </div>
+          <div class="mc-total mono">{{ totalsText(d.report.totals) }}</div>
+          <div class="mc-total-lbl mono">PREDICTED THIS MONTH</div>
+          <div class="mc-actual-total mono">{{ totalsText(d.actualTotals) }}</div>
+          <div class="mc-total-lbl mono">ACTUAL SO FAR (RECORDED + EXTRAS)</div>
+
+          @if (d.report.byCategory.length) {
+            <div class="mc-cat-table">
+              <div class="mc-cat-row head mono">
+                <span class="c-name">CATEGORY</span>
+                <span class="c-count">#</span>
+                <span class="c-total">TOTAL</span>
+              </div>
+              @for (row of d.report.byCategory; track row.categoryId ?? -1) {
+                <div class="mc-cat-row">
+                  <span class="c-name" [class.unset]="row.categoryId == null">{{ row.name }}</span>
+                  <span class="c-count mono">{{ row.count }}</span>
+                  <span class="c-total mono">{{ totalsText(row.totals) }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="no-items">Nothing booked this month yet.</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

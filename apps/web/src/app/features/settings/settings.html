@@ -1,0 +1,413 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Settings</h1>
+      <p class="pp-page-subtitle">Manage your account, security, layout and data.</p>
+    </div>
+  </div>
+
+  <div class="settings-layout">
+    <!-- Left sidebar of sections -->
+    <nav class="settings-nav">
+      @for (s of sections; track s.id) {
+        <button
+          type="button"
+          class="settings-nav-item"
+          [class.active]="activeSection() === s.id"
+          [class.danger]="s.id === 'danger'"
+          (click)="activeSection.set(s.id)"
+        >
+          <mat-icon>{{ s.icon }}</mat-icon>
+          <span>{{ s.label }}</span>
+        </button>
+      }
+    </nav>
+
+    <!-- Active section content -->
+    <div class="settings-content">
+      @switch (activeSection()) {
+        @case ('account') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>lock</mat-icon></span>
+                <span class="card-title">Change password</span>
+              </div>
+              <div class="settings-sub">
+                Default credentials: <span class="cred">admin</span> / <span class="cred">admin</span>
+              </div>
+              <form (ngSubmit)="changePassword()" class="settings-form">
+                <input
+                  class="pp-input"
+                  type="password"
+                  placeholder="Current password"
+                  autocomplete="current-password"
+                  [ngModel]="currentPassword()"
+                  (ngModelChange)="currentPassword.set($event)"
+                  name="current"
+                />
+                <input
+                  class="pp-input"
+                  type="password"
+                  placeholder="New password"
+                  autocomplete="new-password"
+                  [ngModel]="newPassword()"
+                  (ngModelChange)="newPassword.set($event)"
+                  name="new"
+                />
+                <input
+                  class="pp-input"
+                  type="password"
+                  placeholder="Confirm new password"
+                  autocomplete="new-password"
+                  [ngModel]="confirmPassword()"
+                  (ngModelChange)="confirmPassword.set($event)"
+                  name="confirm"
+                />
+                <button class="pp-btn" type="submit" [disabled]="busy()">Update password</button>
+              </form>
+            </div>
+
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>schedule</mat-icon></span>
+                <span class="card-title">Session timeout</span>
+              </div>
+              <div class="settings-sub">
+                How long you stay signed in before you must log in again (10 minutes – 2 hours).
+              </div>
+              <div class="settings-form">
+                <div class="field">
+                  <label class="pp-label">Sign me out after</label>
+                  <select
+                    class="pp-select"
+                    name="sessionTimeout"
+                    [ngModel]="sessionTimeout()"
+                    (ngModelChange)="setSessionTimeout($event)"
+                  >
+                    @for (opt of sessionTimeoutOptions; track opt) {
+                      <option [value]="opt">{{ sessionTimeoutLabel(opt) }}</option>
+                    }
+                  </select>
+                </div>
+                <button class="pp-btn" type="button" (click)="saveSessionTimeout()" [disabled]="busy()">
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('profile') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>person</mat-icon></span>
+                <span class="card-title">Profile</span>
+              </div>
+              <div class="settings-sub">Your name and date of birth power the dashboard.</div>
+
+              <div class="avatar-row">
+                @if (profilePicture()) {
+                  <img class="avatar-lg" [src]="profilePicture()!" alt="profile picture" />
+                } @else {
+                  <div class="avatar-lg avatar-empty">
+                    <mat-icon>person</mat-icon>
+                  </div>
+                }
+                <div class="avatar-actions">
+                  <button class="pp-btn secondary" type="button" (click)="picker.click()">
+                    <mat-icon>upload</mat-icon> Choose image
+                  </button>
+                  @if (profilePicture()) {
+                    <button class="pp-btn danger" type="button" (click)="clearPicture()">Remove</button>
+                  }
+                  <input
+                    #picker
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    (change)="onPictureSelected($event)"
+                  />
+                </div>
+              </div>
+
+              <div class="settings-form">
+                <div class="field">
+                  <label class="pp-label">Username</label>
+                  <input
+                    class="pp-input"
+                    placeholder="Username"
+                    [ngModel]="username()"
+                    (ngModelChange)="username.set($event)"
+                    name="username"
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="pp-label">Date of birth</label>
+                  <input
+                    class="pp-input"
+                    type="date"
+                    [ngModel]="dateOfBirth()"
+                    (ngModelChange)="dateOfBirth.set($event)"
+                    name="dob"
+                  />
+                  <div class="field-hint">Used by the dashboard age counter and lifespan grid.</div>
+                </div>
+
+                <button class="pp-btn" type="button" (click)="saveProfile()" [disabled]="busy()">
+                  Save profile
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('twofactor') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>shield</mat-icon></span>
+                <span class="card-title">Google Authenticator (2FA)</span>
+              </div>
+
+              @if (totpEnabled()) {
+                <div class="settings-sub ok">
+                  <mat-icon class="ok-icon">verified_user</mat-icon>
+                  Two-factor authentication is <strong>enabled</strong>. You will be asked for a code at
+                  each login.
+                </div>
+                <div class="settings-form">
+                  <div class="field">
+                    <label class="pp-label">Authenticator code</label>
+                    <input
+                      class="pp-input mono"
+                      inputmode="numeric"
+                      maxlength="6"
+                      placeholder="000000"
+                      [ngModel]="totpCode()"
+                      (ngModelChange)="totpCode.set($event)"
+                      name="disablecode"
+                    />
+                  </div>
+                  <button class="pp-btn danger" type="button" (click)="disable2fa()" [disabled]="busy()">
+                    Disable 2FA
+                  </button>
+                </div>
+              } @else if (setup(); as s) {
+                <div class="settings-sub">
+                  Scan this QR code in Google Authenticator (or enter the secret manually), then enter the
+                  6-digit code to finish.
+                </div>
+                <div class="qr-row">
+                  <img class="qr" [src]="s.qrDataUrl" alt="2FA QR code" />
+                  <div>
+                    <div class="pp-label">Secret</div>
+                    <code class="secret mono">{{ s.secret }}</code>
+                  </div>
+                </div>
+                <div class="settings-form">
+                  <div class="field">
+                    <label class="pp-label">6-digit code</label>
+                    <input
+                      class="pp-input mono"
+                      inputmode="numeric"
+                      maxlength="6"
+                      placeholder="000000"
+                      [ngModel]="totpCode()"
+                      (ngModelChange)="totpCode.set($event)"
+                      name="enablecode"
+                    />
+                  </div>
+                  <div class="pp-row">
+                    <button class="pp-btn" type="button" (click)="confirmEnable()" [disabled]="busy()">
+                      Enable 2FA
+                    </button>
+                    <button class="pp-btn secondary" type="button" (click)="cancelSetup()">Cancel</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="settings-sub">
+                  Add a second factor with the Google Authenticator app for extra security.
+                </div>
+                <button class="pp-btn" type="button" (click)="beginSetup()" [disabled]="busy()">
+                  <mat-icon>qr_code_2</mat-icon> Set up 2FA
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('navigation') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>category</mat-icon></span>
+                <span class="card-title">Feature categories</span>
+              </div>
+              <div class="settings-sub">
+                Group sidebar items into collapsible categories — e.g. put <strong>Fun</strong> and
+                <strong>Burnout</strong> under a “Personal” section. Changes apply to the left sidebar
+                immediately and are saved on this device.
+              </div>
+
+              <div class="nav-create">
+                <input
+                  class="pp-input"
+                  placeholder="New category name (e.g. Personal)"
+                  [ngModel]="newCategoryName()"
+                  (ngModelChange)="newCategoryName.set($event)"
+                  (keydown.enter)="createCategory()"
+                />
+                <button class="pp-btn" type="button" (click)="createCategory()">
+                  <mat-icon>add</mat-icon> Add category
+                </button>
+              </div>
+
+              @if (navCategories().length) {
+                <div class="nav-cat-list">
+                  @for (c of navCategories(); track c.id; let i = $index) {
+                    <div class="nav-cat-edit">
+                      <mat-icon class="nav-cat-edit-icon">folder</mat-icon>
+                      <input
+                        class="pp-input nav-cat-name"
+                        [ngModel]="c.label"
+                        (ngModelChange)="renameCategory(c.id, $event)"
+                        aria-label="Category name"
+                      />
+                      <button
+                        class="settings-icon-btn"
+                        type="button"
+                        (click)="moveCategory(c.id, -1)"
+                        [disabled]="i === 0"
+                        matTooltip="Move up"
+                      >
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button
+                        class="settings-icon-btn"
+                        type="button"
+                        (click)="moveCategory(c.id, 1)"
+                        [disabled]="i === navCategories().length - 1"
+                        matTooltip="Move down"
+                      >
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                      <button
+                        class="settings-icon-btn danger"
+                        type="button"
+                        (click)="deleteCategory(c.id)"
+                        matTooltip="Delete category"
+                      >
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="settings-sub muted">
+                  No categories yet. Create one above, then assign items to it below.
+                </div>
+              }
+            </div>
+
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>list</mat-icon></span>
+                <span class="card-title">Sidebar items</span>
+                @if (navCustomised()) {
+                  <button class="pp-btn secondary settings-reset" type="button" (click)="resetNav()">
+                    <mat-icon>restart_alt</mat-icon> Reset
+                  </button>
+                }
+              </div>
+              <div class="settings-sub">Choose where each item lives in the sidebar.</div>
+              <div class="nav-assign-list">
+                @for (item of navCatalog; track item.link) {
+                  <div class="nav-assign-row">
+                    <mat-icon class="nav-assign-icon">{{ item.icon }}</mat-icon>
+                    <span class="nav-assign-label">{{ item.label }}</span>
+                    <select
+                      class="pp-select nav-assign-select"
+                      [ngModel]="categoryOf(item.link)"
+                      (ngModelChange)="assignItem(item.link, $event)"
+                      aria-label="Category for this item"
+                    >
+                      <option value="">Top level</option>
+                      @for (c of navCategories(); track c.id) {
+                        <option [value]="c.id">{{ c.label }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('data') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>database</mat-icon></span>
+                <span class="card-title">Export / Import</span>
+              </div>
+              <div class="settings-sub">
+                Export <strong>100% of your data</strong> — planning data, the security log and your
+                account — to a JSON file, or import a previous export.
+                <strong>Importing overwrites existing data.</strong>
+              </div>
+              <div class="pp-row">
+                <button class="pp-btn" type="button" (click)="exportData()">
+                  <mat-icon>download</mat-icon> Export database
+                </button>
+                <button class="pp-btn secondary" type="button" (click)="importer.click()">
+                  <mat-icon>upload</mat-icon> Import database
+                </button>
+                <input
+                  #importer
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  (change)="onImportSelected($event)"
+                />
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('about') {
+          <div class="tab-body">
+            <div class="pp-card settings-card">
+              <div class="card-head">
+                <span class="ic amber"><mat-icon>info</mat-icon></span>
+                <span class="card-title">{{ about.name }}</span>
+                <span class="card-meta">V{{ about.version }}</span>
+              </div>
+              <div class="settings-sub">{{ about.description }}</div>
+            </div>
+          </div>
+        }
+
+        @case ('danger') {
+          <div class="tab-body">
+            <div class="pp-card settings-card danger-card">
+              <div class="card-head">
+                <span class="ic rose"><mat-icon>warning</mat-icon></span>
+                <span class="card-title danger-title">Danger zone</span>
+              </div>
+              <div class="settings-sub">
+                Permanently delete all planning data. Your account is kept, but routines, weeks, backlog,
+                ideas, notes and pages are erased.
+              </div>
+              <button class="pp-btn danger" type="button" (click)="purge()">
+                <mat-icon>delete_forever</mat-icon> Purge all data
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

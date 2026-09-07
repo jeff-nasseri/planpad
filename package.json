@@ -1,0 +1,25 @@
+{
+  "name": "planpad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PlanPad — a self-hosted personal planning platform (routines, timeline, backlog, ideas, notes, pages, calendar, dashboard).",
+  "author": "Jeff Nasseri <sir.jeff.nasseri@gmail.com>",
+  "license": "MIT",
+  "scripts": {
+    "install:all": "npm install --prefix apps/api && npm install --prefix apps/web && npm install --prefix e2e",
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web start",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/api run typecheck",
+    "start": "npm --prefix apps/api run start",
+    "test:e2e": "npm --prefix e2e test",
+    "docker:build": "docker build -t planpad:latest .",
+    "docker:up": "docker-compose up -d --build",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

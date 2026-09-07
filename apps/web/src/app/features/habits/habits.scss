@@ -1,0 +1,234 @@
+/* ============================================================
+   Habits — Candlelit Planner
+   ============================================================ */
+
+.create-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.create-hint {
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  margin: 0 0 20px 2px;
+}
+.create-row .pp-input:first-child {
+  flex: 1;
+}
+.month-input {
+  width: 168px;
+  flex: none;
+}
+
+.habit-card {
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+.habit-card.highlight {
+  border-color: var(--pp-amber);
+  box-shadow: 0 0 0 1px var(--pp-amber);
+}
+
+.table-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.table-name {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  padding: 5px 8px;
+}
+.table-name:hover {
+  border-color: var(--pp-border-dash);
+}
+.table-name:focus {
+  outline: none;
+  border-color: var(--pp-amber);
+  background: var(--pp-hollow);
+}
+.month-line {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pp-faint);
+  margin: 2px 0 12px 8px;
+}
+
+.items-admin .item-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.items-admin .pp-input {
+  flex: 1;
+}
+
+.no-items {
+  color: var(--pp-faint);
+  font-size: 12.5px;
+  margin: 8px 0;
+}
+
+.habit-plain-list {
+  display: flex;
+  flex-direction: column;
+}
+.habit-plain-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--pp-border-dash);
+}
+.habit-plain-row:last-child {
+  border-bottom: none;
+}
+
+/* ---- weekly grids ---- */
+.week-block {
+  margin-top: 14px;
+}
+.week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pp-muted);
+  margin-bottom: 6px;
+}
+.week-sum {
+  color: var(--pp-sage-text);
+}
+
+.grid-scroll {
+  overflow-x: auto;
+}
+.habit-grid {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+.habit-grid th {
+  font-weight: 600;
+  padding: 4px 6px;
+}
+.habit-grid td {
+  padding: 3px 6px;
+  border-top: 1px dashed var(--pp-border-dash);
+}
+.col-habit {
+  text-align: left;
+  min-width: 150px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--pp-faint);
+  font-family: var(--pp-mono);
+}
+td.col-habit {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+.habit-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pp-text);
+}
+.col-day {
+  text-align: center;
+  width: 46px;
+}
+th.col-day {
+  font-size: 9px;
+  color: var(--pp-faint);
+}
+th.col-day .dow {
+  display: block;
+  letter-spacing: 0.1em;
+}
+th.col-day .dom {
+  display: block;
+  font-size: 11px;
+  color: var(--pp-muted);
+  margin-top: 1px;
+}
+th.col-day.weekend .dow,
+th.col-day.weekend .dom {
+  color: var(--pp-sage-text);
+}
+th.col-day.today .dom {
+  color: var(--pp-amber-text);
+  font-weight: 700;
+}
+.col-day.outside {
+  opacity: 0.28;
+}
+.col-del {
+  width: 30px;
+}
+
+.hb-cb {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--pp-border-dash);
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.hb-cb:hover {
+  border-color: var(--pp-amber);
+}
+.hb-cb.checked {
+  background: var(--pp-amber);
+  border-color: var(--pp-amber);
+}
+.hb-cb mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: var(--pp-on-amber, #1c160e);
+}
+
+.cell-del {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pp-faint);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.cell-del:hover {
+  background: color-mix(in srgb, var(--pp-level-critical) 18%, transparent);
+  color: var(--pp-level-critical);
+}
+.cell-del mat-icon {
+  font-size: 13px;
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 640px) {
+  .create-row {
+    flex-direction: column;
+  }
+  .month-input {
+    width: 100%;
+  }
+}

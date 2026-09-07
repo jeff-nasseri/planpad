@@ -1,0 +1,123 @@
+.ideas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.idea-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+
+.idea-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.idea-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  flex: 1 1 auto;
+  word-break: break-word;
+}
+
+.idea-menu-btn {
+  flex: 0 0 auto;
+  margin: -6px -8px 0 0;
+  color: var(--pp-faint);
+}
+.idea-menu-btn mat-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+}
+
+.idea-description {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  color: var(--pp-muted);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.idea-why {
+  background: var(--pp-amber-wash);
+  border-left: 3px solid var(--pp-amber);
+  border-radius: 0 10px 10px 0;
+  padding: 12px 14px;
+}
+
+.idea-why-label {
+  font-family: var(--pp-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pp-amber-text);
+  margin-bottom: 5px;
+}
+
+.idea-why-text {
+  margin: 0;
+  font-style: italic;
+  font-size: 13.5px;
+  color: var(--pp-text-soft);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.idea-date {
+  font-family: var(--pp-mono);
+  font-size: 11px;
+  color: var(--pp-faint);
+  margin-top: 14px;
+}
+
+.idea-added {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--pp-faint);
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--pp-border-dash);
+}
+
+/* lifecycle states */
+.idea-state {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.idea-state.done {
+  background: var(--pp-sage-tint);
+  color: var(--pp-sage-text);
+}
+.idea-state.arch {
+  background: var(--pp-hollow);
+  color: var(--pp-faint);
+  border: 1px dashed var(--pp-border-dash);
+}
+.idea-card.completed {
+  border-color: color-mix(in srgb, var(--pp-sage) 45%, transparent);
+}
+.idea-card.completed .idea-title {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--pp-sage) 60%, transparent);
+  text-decoration-thickness: 1.5px;
+}
+.idea-card.archived {
+  opacity: 0.62;
+}
+
+@media (max-width: 760px) {
+  .ideas-grid {
+    grid-template-columns: 1fr;
+  }
+}

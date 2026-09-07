@@ -1,0 +1,134 @@
+@if (store.open()) {
+  <div
+    #windowEl
+    class="sn"
+    [class.docked]="store.docked()"
+    [style.left.px]="store.docked() ? null : store.state().x"
+    [style.top.px]="store.docked() ? null : store.state().y"
+    [style.width.px]="store.state().w"
+    [style.height.px]="store.docked() ? null : store.state().h"
+    role="complementary"
+    aria-label="Sticky note"
+  >
+    @if (store.docked()) {
+      <div
+        class="sn-dock-edge"
+        (pointerdown)="onDockEdgePointerDown($event)"
+        (pointermove)="onDockEdgePointerMove($event)"
+        (pointerup)="onDockEdgePointerUp()"
+        (pointercancel)="onDockEdgePointerUp()"
+        aria-hidden="true"
+      ></div>
+    }
+
+    <div
+      class="sn-head"
+      [class.draggable]="!store.docked()"
+      (pointerdown)="onHeaderPointerDown($event)"
+      (pointermove)="onHeaderPointerMove($event)"
+      (pointerup)="onHeaderPointerUp()"
+      (pointercancel)="onHeaderPointerUp()"
+    >
+      <mat-icon class="sn-pin">push_pin</mat-icon>
+      <span class="sn-title">{{ title() }}</span>
+      <span class="sn-spacer"></span>
+      <button
+        type="button"
+        class="sn-btn"
+        (click)="refresh()"
+        matTooltip="Reload the page content"
+        aria-label="Reload"
+      >
+        <mat-icon>refresh</mat-icon>
+      </button>
+      @if (page()) {
+        <button
+          type="button"
+          class="sn-btn"
+          [class.active]="editing()"
+          (click)="editing() ? cancelEdit() : startEdit()"
+          [matTooltip]="editing() ? 'Stop editing' : 'Edit right here'"
+          [attr.aria-label]="editing() ? 'Stop editing' : 'Edit right here'"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+      }
+      @if (store.pageId() != null) {
+        <a
+          class="sn-btn"
+          [routerLink]="['/pages', store.pageId()]"
+          matTooltip="Open in Pages"
+          aria-label="Open in Pages"
+        >
+          <mat-icon>open_in_new</mat-icon>
+        </a>
+      }
+      <button
+        type="button"
+        class="sn-btn"
+        (click)="toggleDock()"
+        [matTooltip]="store.docked() ? 'Float the window' : 'Dock to the right edge'"
+        [attr.aria-label]="store.docked() ? 'Float the window' : 'Dock to the right edge'"
+      >
+        <mat-icon>{{ store.docked() ? 'branding_watermark' : 'dock_to_left' }}</mat-icon>
+      </button>
+      <button type="button" class="sn-btn" (click)="store.close()" matTooltip="Close" aria-label="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="sn-picker">
+      <select
+        class="pp-select sn-select"
+        [ngModel]="store.pageId() != null ? '' + store.pageId() : ''"
+        (ngModelChange)="onPickPage($event)"
+        aria-label="Page shown in the sticky note"
+      >
+        <option value="">Pick a page…</option>
+        @for (o of pageOptions(); track o.id) {
+          <option [value]="o.id">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="sn-body" [class.editing]="editing()">
+      @if (store.pageId() == null) {
+        <p class="sn-empty mono">Pick a page above — it stays with you on every dashboard page.</p>
+      } @else if (editing()) {
+        <textarea
+          class="sn-editor mono"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          (keydown)="onEditorKeydown($event)"
+          placeholder="Write markdown…"
+          aria-label="Note content"
+        ></textarea>
+      } @else if (pageLoading() && !page()) {
+        <p class="sn-empty mono">Loading…</p>
+      } @else if (page(); as p) {
+        @if (p.content.trim()) {
+          <app-markdown [value]="p.content" />
+        } @else {
+          <p class="sn-empty mono">This page is empty. Use ✎ to write something.</p>
+        }
+      }
+    </div>
+
+    @if (editing()) {
+      <div class="sn-footer">
+        <span class="sn-footer-hint mono">Markdown · Ctrl+S saves · Esc cancels</span>
+        <button type="button" class="sn-foot-btn" (click)="cancelEdit()" [disabled]="savingEdit()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="sn-foot-btn primary"
+          (click)="saveEdit()"
+          [disabled]="savingEdit()"
+        >
+          {{ savingEdit() ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    }
+  </div>
+}

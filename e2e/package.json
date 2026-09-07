@@ -1,0 +1,16 @@
+{
+  "name": "@planpad/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PlanPad end-to-end tests (Testcontainers + Vitest).",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "testcontainers": "^10.16.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,304 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Calendar</h1>
+      <p class="pp-page-subtitle">A bird's-eye view of your routine activity across the year.</p>
+    </div>
+    <div class="cal-year-picker">
+      <button
+        type="button"
+        class="cal-year-nav"
+        (click)="prevYear()"
+        [disabled]="loading()"
+        aria-label="Previous year"
+      >‹</button>
+      <span class="cal-year-label">{{ year() }}</span>
+      <button
+        type="button"
+        class="cal-year-nav"
+        (click)="nextYear()"
+        [disabled]="loading()"
+        aria-label="Next year"
+      >›</button>
+    </div>
+  </div>
+
+  @if (loading() && !data()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (data(); as res) {
+    <div class="pp-card cal-card">
+      <div class="cal-card-head">
+        <div class="cal-summary-title">{{ summary() }}</div>
+        <div class="cal-legend mono">
+          <span>LESS</span>
+          <span class="cal-legend-swatch s0"></span>
+          <span class="cal-legend-swatch s1"></span>
+          <span class="cal-legend-swatch s2"></span>
+          <span class="cal-legend-swatch s3"></span>
+          <span>MORE</span>
+        </div>
+      </div>
+
+      <div class="cal-heatmap-scroll">
+        <div class="cal-heatmap">
+          <div class="cal-month-row mono">
+            @for (ml of monthLabels(); track ml.name) {
+              <span class="cal-month-label" [style.grid-column-start]="ml.col + 1">{{ ml.name }}</span>
+            }
+          </div>
+
+          <div class="cal-weeks">
+            @for (week of weeks(); track $index) {
+              <div class="cal-week-col">
+                @for (cell of week.cells; track $index) {
+                  @if (cell.day) {
+                    <button
+                      type="button"
+                      class="cal-day"
+                      [class.weekend]="cell.weekend"
+                      [class.selected]="isSelected(cell.day)"
+                      [style.background]="dayBackground(cell.day)"
+                      [matTooltip]="dayTooltip(cell.day)"
+                      [attr.aria-label]="dayTooltip(cell.day)"
+                      [attr.aria-pressed]="isSelected(cell.day)"
+                      (click)="selectDay(cell.day)"
+                    ></button>
+                  } @else {
+                    <span class="cal-day cal-day-blank"></span>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (selectedDay(); as day) {
+      <div class="pp-card cal-detail">
+        <div class="cal-detail-head">
+          <div>
+            <div class="pp-eyebrow">Day detail</div>
+            <div class="cal-detail-date">{{ selectedDateLabel() }}</div>
+          </div>
+          <button
+            type="button"
+            class="cal-detail-close"
+            (click)="clearSelection()"
+            aria-label="Close day detail"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="cal-detail-summary mono">{{ selectedSummary() }}</div>
+        @if (selectedWeek() && selectedItems().length) {
+          <div class="cal-detail-bars">
+            <div class="cal-bar-row">
+              <span class="cal-bar-label">Done</span>
+              <div class="pp-progress"><span [style.width.%]="selectedDonePct()"></span></div>
+            </div>
+            <div class="cal-bar-row">
+              <span class="cal-bar-label denied">Denied</span>
+              <div class="pp-progress denied"><span [style.width.%]="selectedDeniedPct()"></span></div>
+            </div>
+          </div>
+        } @else {
+          <div class="pp-progress cal-detail-progress">
+            <span [style.width.%]="selectedPct()"></span>
+          </div>
+        }
+
+        @if (day.weekId == null) {
+          <div class="cal-detail-empty">No routine items scheduled for this day.</div>
+        } @else if (detailLoading()) {
+          <div class="cal-detail-empty">Loading day…</div>
+        } @else if (selectedItems().length) {
+          <div class="cal-detail-list">
+            @for (it of selectedItems(); track it.item.id) {
+              <div
+                class="check-row"
+                [class.done]="it.status === 'done'"
+                [class.denied]="it.status === 'denied'"
+              >
+                <span
+                  class="cb"
+                  [class.checked]="it.status === 'done'"
+                  [class.deny-checked]="it.status === 'denied'"
+                >
+                  @if (it.status === 'done') {
+                    <mat-icon>check</mat-icon>
+                  } @else if (it.status === 'denied') {
+                    <mat-icon>close</mat-icon>
+                  }
+                </span>
+                <span class="ci-title">{{ it.item.title }}</span>
+                <span class="ci-time">{{ timeOf(it) }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="cal-detail-empty">No routine items scheduled for this day.</div>
+        }
+      </div>
+    }
+
+    <!-- Daily progress: routine items completed per day -->
+    <div class="pp-card cal-chart-card">
+      <div class="cal-card-head">
+        <div class="cal-summary-title">Daily progress — routine items completed per day</div>
+        <div class="cal-chart-legend mono">
+          <span class="ccl-item"><span class="ccl-swatch bar"></span>PER DAY</span>
+          <span class="ccl-item"><span class="ccl-swatch line"></span>7-DAY AVG</span>
+        </div>
+      </div>
+      @if (dailyChart(); as c) {
+        @if (c.maxDone > 0) {
+          <div class="cal-chart-sub mono">{{ c.totalDone }} COMPLETED IN {{ res.year }}</div>
+          <div class="cal-chart-scroll">
+            <svg
+              class="cal-chart"
+              [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH"
+              preserveAspectRatio="xMidYMid meet"
+              [attr.aria-label]="'Bar chart of routine items completed per day in ' + res.year"
+            >
+              @for (g of c.grid; track g.label) {
+                <line
+                  class="cc-grid"
+                  [attr.x1]="chartPadL"
+                  [attr.x2]="chartW - chartPadR"
+                  [attr.y1]="g.y"
+                  [attr.y2]="g.y"
+                />
+                <text class="cc-ylab" [attr.x]="chartPadL - 7" [attr.y]="g.y + 3">{{ g.label }}</text>
+              }
+              @for (t of c.monthTicks; track t.label) {
+                <text class="cc-xlab" [attr.x]="t.x" [attr.y]="chartH - 8">{{ t.label }}</text>
+              }
+              @for (b of c.bars; track b.date) {
+                @if (b.done > 0) {
+                  <rect class="cc-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="1.2" />
+                }
+              }
+              <polyline class="cc-avg" [attr.points]="c.avgPath" />
+              @for (b of c.bars; track b.date) {
+                <rect class="cc-hit" [attr.x]="b.hitX" [attr.width]="b.hitW" [attr.y]="0" [attr.height]="chartH">
+                  <title>{{ barTooltip(b) }}</title>
+                </rect>
+              }
+            </svg>
+          </div>
+          <div class="cal-chart-table-note mono">
+            Hover a day for its exact count. Denied items are not counted as progress.
+          </div>
+        } @else {
+          <p class="cal-chart-empty mono">Nothing completed in {{ res.year }} yet.</p>
+        }
+      }
+    </div>
+
+    <!-- Monthly costs: predicted vs actual -->
+    @if (costChart(); as cc) {
+      <div class="pp-card cal-chart-card">
+        <div class="cal-card-head">
+          <div class="cal-summary-title">Monthly costs — predicted vs actual</div>
+          @if (cc.hasData) {
+            <div class="cal-chart-legend mono">
+              @if (currenciesInUse().length > 1) {
+                <span class="ccl-switch">
+                  @for (c of currenciesInUse(); track c) {
+                    <button
+                      type="button"
+                      class="ccl-cur"
+                      [class.on]="cc.currency === c"
+                      (click)="setCostCurrency(c)"
+                    >
+                      {{ c }}
+                    </button>
+                  }
+                </span>
+              }
+              <span class="ccl-item"><span class="ccl-swatch bar"></span>PREDICTED</span>
+              <span class="ccl-item"><span class="ccl-swatch actual"></span>ACTUAL</span>
+            </div>
+          }
+        </div>
+
+        @if (cc.hasData) {
+          <div class="cal-chart-sub mono">
+            {{ cc.year }} · PREDICTED {{ cc.totalPredicted }} · ACTUAL {{ cc.totalActual }}
+          </div>
+          <div class="cal-chart-scroll">
+            <svg
+              class="cal-chart"
+              [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH"
+              preserveAspectRatio="xMidYMid meet"
+              [attr.aria-label]="'Bar chart of predicted and actual costs per month in ' + cc.year"
+            >
+              @for (g of cc.grid; track g.label) {
+                <line
+                  class="cc-grid"
+                  [attr.x1]="costPadL"
+                  [attr.x2]="chartW - 12"
+                  [attr.y1]="g.y"
+                  [attr.y2]="g.y"
+                />
+                <text class="cc-ylab" [attr.x]="costPadL - 7" [attr.y]="g.y + 3">{{ g.label }}</text>
+              }
+              @for (b of cc.bars; track b.month) {
+                <text class="cc-xlab" [attr.x]="b.hitX + b.hitW / 2" [attr.y]="chartH - 8">{{ b.label }}</text>
+                @if (b.predicted > 0) {
+                  <rect
+                    class="cc-bar"
+                    [attr.x]="b.pX"
+                    [attr.y]="b.pY"
+                    [attr.width]="cc.barW"
+                    [attr.height]="b.pH"
+                    rx="2"
+                  />
+                }
+                @if (b.actual > 0) {
+                  <rect
+                    class="cc-bar actual"
+                    [attr.x]="b.aX"
+                    [attr.y]="b.aY"
+                    [attr.width]="cc.barW"
+                    [attr.height]="b.aH"
+                    rx="2"
+                  />
+                }
+              }
+              @for (b of cc.bars; track b.month) {
+                <rect
+                  class="cc-hit clickable"
+                  [attr.x]="b.hitX"
+                  [attr.width]="b.hitW"
+                  [attr.y]="0"
+                  [attr.height]="chartH"
+                  (click)="openMonthCosts(b)"
+                >
+                  <title>{{ b.tip }}</title>
+                </rect>
+              }
+            </svg>
+          </div>
+          <div class="cal-chart-table-note mono">
+            Click a month to open its costs. Amounts are never converted between currencies.
+          </div>
+        } @else {
+          <p class="cal-chart-empty mono">
+            No costs recorded for {{ cc.year }} — map a month to a cost group on the
+            <a routerLink="/costs">Costs</a> page.
+          </p>
+        }
+      </div>
+    }
+  } @else if (!loading()) {
+    <div class="pp-empty">
+      <mat-icon>calendar_month</mat-icon>
+      <p>No calendar data for {{ year() }}.</p>
+    </div>
+  }
+</div>

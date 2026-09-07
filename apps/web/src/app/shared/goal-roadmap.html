@@ -1,0 +1,117 @@
+@if (placed().length) {
+  <div class="rm-scroll">
+    <div class="rm" [style.min-width.px]="minWidth()">
+      <div class="rm-axis mono">
+        @for (t of ticks(); track t.pct) {
+          <span class="rm-tick" [class.major]="t.major" [style.left.%]="t.pct">{{ t.label }}</span>
+        }
+        @if (todayPct() !== null) {
+          <span class="rm-today-label" [style.left.%]="todayPct()">TODAY</span>
+        }
+      </div>
+
+      <div class="rm-body">
+        @for (t of ticks(); track t.pct) {
+          <span class="rm-grid" [class.major]="t.major" [style.left.%]="t.pct"></span>
+        }
+        <span class="rm-line"></span>
+        @if (todayPct() !== null) {
+          <span class="rm-today" [style.left.%]="todayPct()"></span>
+        }
+
+        @for (rg of placed(); track rg.goal.id) {
+          <button
+            #dot
+            type="button"
+            class="rm-dot gc-{{ rg.goal.color }} st-{{ rg.status }}"
+            [class.cluster]="rg.goals.length > 1"
+            [style.left.%]="rg.pct"
+            [style.margin-top.px]="-rg.stack * 14"
+            [attr.aria-label]="
+              rg.goals.length > 1
+                ? rg.label + ', ' + clusterRange(rg)
+                : rg.goal.title + ', ' + rg.goal.percent + '% done, target ' + rg.goal.endDate
+            "
+            (mouseenter)="showCard(rg, dot)"
+            (mouseleave)="hideCard()"
+            (focus)="focusCard(rg, dot)"
+            (blur)="hideCard()"
+            (click)="select(rg, dot)"
+          >
+            @if (rg.goals.length > 1) {
+              <span class="rm-count">{{ rg.goals.length }}</span>
+            } @else if (rg.status === 'achieved') {
+              <span class="rm-check">✓</span>
+            }
+          </button>
+          @if (rg.row >= 0) {
+            <span
+              class="rm-label row-{{ rg.row }} al-{{ rg.align }} st-{{ rg.status }}"
+              [style.left.%]="rg.pct"
+              >{{ rg.label }}</span
+            >
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="rm-foot mono">
+    <span>{{ rangeLabel() }}</span>
+    <span>{{ goals().length }} goal{{ goals().length === 1 ? '' : 's' }}</span>
+  </div>
+
+  @if (hover(); as h) {
+    <div
+      class="rm-card gc-{{ h.rg.goal.color }}"
+      [class.up]="h.up"
+      [style.left.px]="h.x"
+      [style.top.px]="h.y"
+      role="tooltip"
+    >
+      @if (h.rg.goals.length > 1) {
+        <div class="rm-card-head">
+          <strong class="rm-card-title">{{ h.rg.label }}</strong>
+        </div>
+        <div class="rm-card-dates mono">{{ clusterRange(h.rg) }}</div>
+        <ul class="rm-card-list">
+          @for (g of h.rg.goals.slice(0, clusterListMax); track g.id) {
+            <li class="gc-{{ g.color }}">
+              <span class="rm-card-dot"></span>
+              <span class="rm-card-item">{{ g.title }}</span>
+              <span class="mono">{{ g.percent }}%</span>
+            </li>
+          }
+          @if (h.rg.goals.length > clusterListMax) {
+            <li class="rm-card-more mono">+{{ h.rg.goals.length - clusterListMax }} more</li>
+          }
+        </ul>
+      } @else {
+        <div class="rm-card-head">
+          <span class="rm-card-dot"></span>
+          <strong class="rm-card-title">{{ h.rg.goal.title }}</strong>
+          <span class="rm-card-state st-{{ h.rg.status }} mono">{{ statusLabel[h.rg.status] }}</span>
+        </div>
+        <div class="rm-card-dates mono">
+          {{ prettyDate(h.rg.goal.startDate) }} → {{ prettyDate(h.rg.goal.endDate) }}
+        </div>
+        <div class="rm-card-progress">
+          <span class="rm-card-track">
+            <span class="rm-card-fill" [style.width.%]="h.rg.goal.percent"></span>
+          </span>
+          <span class="mono">{{ h.rg.goal.percent }}%</span>
+        </div>
+        @if (h.rg.status === 'achieved' && h.rg.goal.completedAt) {
+          <div class="rm-card-hint mono">achieved {{ prettyDate(h.rg.goal.completedAt.slice(0, 10)) }}</div>
+        } @else if (h.rg.status !== 'achieved') {
+          <div class="rm-card-hint mono">expected {{ h.rg.expectedPct }}% by today</div>
+        }
+        @if (h.rg.goal.description) {
+          <p class="rm-card-desc">{{ h.rg.goal.description }}</p>
+        }
+      }
+    </div>
+  }
+} @else {
+  <div class="rm-empty">Add a goal and it appears here on the timeline.</div>
+}

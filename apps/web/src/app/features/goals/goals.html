@@ -1,0 +1,132 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Goals</h1>
+      <p class="pp-page-subtitle">Life goals on one roadmap, and the achievements behind you.</p>
+    </div>
+    <button class="pp-btn" (click)="create()">
+      <mat-icon>add</mat-icon> New goal
+    </button>
+  </div>
+
+  @if (loading() && !hasGoals()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (hasGoals()) {
+    <section class="pp-card roadmap-card">
+      <div class="card-head">
+        <span class="ic amber"><mat-icon>flag</mat-icon></span>
+        <span class="card-title">Roadmap</span>
+        <span class="card-meta">{{ open().length }} OPEN · {{ achieved().length }} ACHIEVED</span>
+      </div>
+      <app-goal-roadmap [goals]="goals()" (goalSelect)="edit($event)" />
+    </section>
+
+    @if (open().length) {
+      <div class="goals-grid">
+        @for (goal of open(); track goal.id) {
+          <div class="pp-card goal-card gc-{{ goal.color }}">
+            <div class="goal-head">
+              <h2 class="goal-title"><span class="goal-dot"></span>{{ goal.title }}</h2>
+              <span class="goal-state mono st-{{ status(goal) }}">{{ statusLabel[status(goal)] }}</span>
+              <button
+                class="goal-menu-btn"
+                mat-icon-button
+                [matMenuTriggerFor]="menu"
+                aria-label="Goal actions"
+                matTooltip="Actions"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                <button mat-menu-item (click)="markAchieved(goal)">
+                  <mat-icon>emoji_events</mat-icon>
+                  <span>Mark achieved</span>
+                </button>
+                <button mat-menu-item (click)="edit(goal)">
+                  <mat-icon>edit</mat-icon>
+                  <span>Edit</span>
+                </button>
+                <button mat-menu-item (click)="remove(goal)">
+                  <mat-icon>delete</mat-icon>
+                  <span>Delete</span>
+                </button>
+              </mat-menu>
+            </div>
+
+            @if (goal.description) {
+              <p class="goal-description">{{ goal.description }}</p>
+            }
+
+            <div class="goal-progress">
+              <span class="goal-track"><span class="goal-fill" [style.width.%]="goal.percent"></span></span>
+              <span class="goal-percent mono">{{ goal.percent }}%</span>
+            </div>
+
+            <div class="goal-foot mono">
+              {{ prettyDate(goal.startDate) }} → {{ prettyDate(goal.endDate) }} ·
+              {{ estimationLabel(goal.estimationDays) }} ·
+              <span [class.late]="status(goal) === 'overdue'">{{ countdown(goal) }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <section class="pp-card achievements">
+      <div class="card-head">
+        <span class="ic sage"><mat-icon>emoji_events</mat-icon></span>
+        <span class="card-title">Achievements</span>
+        <span class="card-meta">{{ achieved().length }} REACHED</span>
+      </div>
+      @if (achieved().length) {
+        <ul class="ach-list">
+          @for (goal of achieved(); track goal.id) {
+            <li class="ach-item gc-{{ goal.color }}">
+              <span class="ach-dot">✓</span>
+              <div class="ach-body">
+                <div class="ach-title">{{ goal.title }}</div>
+                <div class="ach-meta mono">
+                  @if (goal.completedAt) {
+                    achieved {{ prettyDate(goal.completedAt.slice(0, 10)) }} ·
+                  }
+                  planned {{ prettyDate(goal.startDate) }} → {{ prettyDate(goal.endDate) }}
+                </div>
+              </div>
+              <button
+                class="goal-menu-btn"
+                mat-icon-button
+                [matMenuTriggerFor]="amenu"
+                aria-label="Achievement actions"
+                matTooltip="Actions"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #amenu="matMenu">
+                <button mat-menu-item (click)="edit(goal)">
+                  <mat-icon>edit</mat-icon>
+                  <span>Edit</span>
+                </button>
+                <button mat-menu-item (click)="remove(goal)">
+                  <mat-icon>delete</mat-icon>
+                  <span>Delete</span>
+                </button>
+              </mat-menu>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ach-empty">Reach 100% on a goal and it lands here.</p>
+      }
+    </section>
+  } @else if (!loading()) {
+    <div class="pp-empty">
+      <mat-icon>flag</mat-icon>
+      <p>No goals yet. Set the first one and watch the roadmap grow.</p>
+      <button class="pp-btn secondary" (click)="create()">
+        <mat-icon>add</mat-icon> Add your first goal
+      </button>
+    </div>
+  }
+</div>

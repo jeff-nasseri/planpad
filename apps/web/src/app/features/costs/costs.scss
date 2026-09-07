@@ -1,0 +1,286 @@
+/* ============================================================
+   Costs — Candlelit Planner
+   ============================================================ */
+
+.costs-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.costs-main,
+.costs-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* create row (mirrors the routines page) */
+.create-row {
+  display: flex;
+  gap: 10px;
+}
+.create-row .pp-input {
+  flex: 1;
+}
+
+/* shared card head */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ic mat-icon {
+  font-size: 15px;
+  height: 15px;
+  width: 15px;
+}
+.ic.amber {
+  background: var(--pp-amber-tint);
+}
+.ic.amber mat-icon {
+  color: var(--pp-amber-text);
+}
+.ic.sage {
+  background: var(--pp-sage-tint);
+}
+.ic.sage mat-icon {
+  color: var(--pp-sage-text);
+}
+
+/* ---- Cost groups ---- */
+.group-card {
+  padding: 18px 20px;
+}
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.group-name {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+.rename-input {
+  flex: 1;
+}
+.group-total {
+  font-size: 12.5px;
+  color: var(--pp-amber-text);
+  font-weight: 600;
+}
+.item-count {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pp-faint);
+}
+.cost-items {
+  display: flex;
+  flex-direction: column;
+}
+.cost-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--pp-border-dash);
+}
+.cost-item:last-child {
+  border-bottom: none;
+}
+.cost-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cost-title {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.pp-chip.cat {
+  font-size: 10px;
+}
+.cost-desc {
+  font-size: 11.5px;
+  color: var(--pp-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+.cost-amount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pp-text);
+  flex: none;
+}
+.no-items {
+  color: var(--pp-faint);
+  font-size: 12.5px;
+  margin: 10px 0;
+}
+.group-actions {
+  margin-top: 8px;
+}
+
+/* ---- Categories ---- */
+.cat-card,
+.plan-card {
+  padding: 18px 20px;
+}
+.cat-create {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cat-create .pp-input {
+  flex: 1;
+}
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.cat-row.sub {
+  padding-left: 22px;
+}
+.cat-row.sub .cat-name {
+  color: var(--pp-muted);
+}
+.cat-name {
+  flex: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 8px;
+  min-width: 0;
+}
+.cat-name:hover {
+  border-color: var(--pp-border-dash);
+}
+.cat-name:focus {
+  outline: none;
+  border-color: var(--pp-amber);
+  background: var(--pp-hollow);
+}
+.cat-icon-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--pp-faint);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.cat-icon-btn mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+}
+.cat-icon-btn:hover {
+  background: var(--pp-amber-tint);
+  color: var(--pp-amber-text);
+}
+.cat-icon-btn.danger:hover {
+  background: color-mix(in srgb, var(--pp-level-critical) 18%, transparent);
+  color: var(--pp-level-critical);
+}
+
+/* ---- Monthly planning ---- */
+.year-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.year {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.plan-sub {
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  margin: -6px 0 10px;
+}
+.month-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+}
+.month-row.current {
+  background: var(--pp-amber-tint);
+}
+.month-name {
+  width: 82px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pp-text);
+  text-decoration: none;
+}
+.month-name:hover {
+  color: var(--pp-amber-text);
+}
+.month-group {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.month-total {
+  font-size: 11.5px;
+  color: var(--pp-amber-text);
+  white-space: nowrap;
+}
+.pp-chip.extras {
+  font-size: 10px;
+}
+.month-open {
+  display: flex;
+  align-items: center;
+  color: var(--pp-faint);
+}
+.month-open:hover {
+  color: var(--pp-amber-text);
+}
+.month-open mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 1100px) {
+  .costs-grid {
+    grid-template-columns: 1fr;
+  }
+}

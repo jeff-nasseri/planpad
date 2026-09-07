@@ -1,0 +1,24 @@
+.idea-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+  min-width: min(440px, 80vw);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-hint {
+  font-family: var(--pp-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+  margin-top: 7px;
+}
+
+mat-dialog-actions {
+  gap: 10px;
+}

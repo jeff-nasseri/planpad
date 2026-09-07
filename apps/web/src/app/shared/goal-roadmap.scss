@@ -1,0 +1,350 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+/* goal colour → --gc, shared by dots and the hover card */
+.gc-amber {
+  --gc: var(--pp-amber);
+}
+.gc-sage {
+  --gc: var(--pp-sage);
+}
+.gc-rose {
+  --gc: var(--pp-level-critical);
+}
+.gc-sky {
+  --gc: #5b9bd5;
+}
+.gc-violet {
+  --gc: #8b7cd8;
+}
+
+.rm-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.rm {
+  position: relative;
+  /* room for edge labels and the dots at the very ends */
+  padding: 0 24px;
+}
+
+/* TODAY pill on its own row above the tick labels, so they never collide */
+.rm-axis {
+  position: relative;
+  height: 42px;
+}
+.rm-tick {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pp-faint);
+  white-space: nowrap;
+  &.major {
+    color: var(--pp-muted);
+  }
+}
+.rm-today-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--pp-amber-text);
+  background: var(--pp-amber-tint);
+  padding: 2px 6px;
+  border-radius: 6px;
+  z-index: 1;
+}
+
+/* the line, its dots and the staggered titles.
+   Vertical layout (px): titles 6–22 / 24–40 · dots 42–84 (levels 70/56/42) ·
+   line 76 · titles 90–106 / 108–124. Lines sit under the titles (z 0 < 1 < dots 2). */
+.rm-body {
+  position: relative;
+  height: 128px;
+}
+.rm-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--pp-border-soft);
+  &.major {
+    border-left-style: solid;
+    border-left-color: var(--pp-border);
+  }
+}
+.rm-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 76px;
+  height: 2px;
+  background: var(--pp-border-dash);
+}
+.rm-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px solid var(--pp-amber);
+  opacity: 0.7;
+}
+
+.rm-dot {
+  position: absolute;
+  top: 70px;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--pp-surface);
+  background: var(--gc);
+  box-shadow: 0 0 0 1.5px var(--gc);
+  cursor: pointer;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease;
+  &:hover,
+  &:focus-visible {
+    transform: translateX(-50%) scale(1.35);
+    z-index: 3;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--pp-amber);
+    outline-offset: 3px;
+  }
+  &.st-overdue {
+    box-shadow: 0 0 0 1.5px var(--gc), 0 0 0 4px var(--pp-level-critical-tint);
+  }
+  &.st-upcoming {
+    background: var(--pp-surface);
+  }
+}
+.rm-check {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+  /* fixed dark glyph: the dot colours are mid-tone in both themes */
+  color: #14110c;
+}
+
+/* several goals too close to tell apart: one neutral dot with the count */
+.rm-dot.cluster {
+  width: 20px;
+  height: 20px;
+  top: 67px;
+  background: var(--pp-hollow);
+  box-shadow: 0 0 0 1.5px var(--pp-border-dash);
+}
+.rm-count {
+  font-family: var(--pp-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--pp-text);
+}
+
+.rm-label {
+  position: absolute;
+  max-width: 130px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--pp-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  /* a surface behind the text so grid / today lines don't strike through it */
+  background: var(--pp-surface);
+  padding: 0 3px;
+  border-radius: 3px;
+  z-index: 1;
+  &.row-0 {
+    top: 90px;
+  }
+  &.row-1 {
+    top: 24px;
+  }
+  &.row-2 {
+    top: 108px;
+  }
+  &.row-3 {
+    top: 6px;
+  }
+  &.al-center {
+    transform: translateX(-50%);
+  }
+  &.al-right {
+    transform: translateX(-100%);
+  }
+  &.st-achieved {
+    color: var(--pp-muted);
+  }
+}
+
+.rm-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--pp-faint);
+}
+
+.rm-empty {
+  padding: 22px 12px;
+  text-align: center;
+  color: var(--pp-faint);
+  font-size: 13.5px;
+}
+
+/* hover card — fixed so no ancestor can clip it; the component clamps its
+   left edge into the viewport and flips it above the dot near the bottom */
+.rm-card {
+  position: fixed;
+  z-index: 1000;
+  width: 270px;
+  max-width: calc(100vw - 24px);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-top: 3px solid var(--gc);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  /* the component estimates the height; this is the hard stop */
+  max-height: calc(100vh - 24px);
+  overflow: hidden;
+  &.up {
+    transform: translateY(-100%);
+  }
+}
+.rm-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rm-card-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gc);
+  flex: none;
+}
+.rm-card-title {
+  flex: 1 1 auto;
+  font-size: 14px;
+  line-height: 1.3;
+  word-break: break-word;
+  /* keep the estimated card height truthful for any title length */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rm-card-state {
+  flex: none;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--pp-hollow);
+  color: var(--pp-muted);
+  &.st-achieved {
+    background: var(--pp-sage-tint);
+    color: var(--pp-sage-text);
+  }
+  &.st-overdue {
+    background: var(--pp-level-critical-tint);
+    color: var(--pp-level-critical-text);
+  }
+  &.st-active {
+    background: var(--pp-amber-tint);
+    color: var(--pp-amber-text);
+  }
+}
+.rm-card-dates {
+  margin-top: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+}
+.rm-card-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--pp-text-soft);
+}
+.rm-card-track {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--pp-hollow);
+  overflow: hidden;
+}
+.rm-card-fill {
+  display: block;
+  height: 100%;
+  background: var(--gc);
+  border-radius: 4px;
+}
+.rm-card-hint {
+  margin-top: 5px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+}
+.rm-card-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--pp-text-soft);
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mono {
+    font-size: 10.5px;
+    color: var(--pp-faint);
+  }
+}
+.rm-card-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rm-card-more {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pp-faint);
+}
+.rm-card-desc {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--pp-muted);
+  white-space: pre-line;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

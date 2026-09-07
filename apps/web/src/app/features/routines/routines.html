@@ -1,0 +1,248 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Routines</h1>
+      <p class="pp-page-subtitle">
+        Design your recurring schedules. Completion is tracked per week in the Timeline.
+      </p>
+    </div>
+  </div>
+
+  <!-- Create a new routine table -->
+  <form class="create-row" (ngSubmit)="addTable()">
+    <input
+      class="pp-input"
+      name="newName"
+      [ngModel]="newName()"
+      (ngModelChange)="newName.set($event)"
+      placeholder="New routine table name"
+    />
+    <button class="pp-btn" type="submit" [disabled]="saving() || !newName().trim()">
+      <mat-icon>add</mat-icon> Add table
+    </button>
+  </form>
+
+  @if (tables().length) {
+    <div class="pp-toolbar">
+      <div class="pp-search">
+        <mat-icon>search</mat-icon>
+        <input
+          class="pp-input"
+          placeholder="Search routines or items…"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+        />
+      </div>
+      <select class="pp-select" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+        <option value="custom">Custom order</option>
+        <option value="name">Name A–Z</option>
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+      </select>
+    </div>
+  }
+
+  @if (loading() && !tables().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && !tables().length) {
+    <div class="pp-empty">
+      <mat-icon>repeat</mat-icon>
+      <p>No routine tables yet. Create one above to get started.</p>
+    </div>
+  }
+
+  @if (tables().length && !viewTables().length) {
+    <div class="pp-empty">
+      <mat-icon>search_off</mat-icon>
+      <p>No routines match “{{ query() }}”.</p>
+    </div>
+  }
+
+  <div class="tables" cdkDropList (cdkDropListDropped)="dropTable($event)">
+    @for (table of groupedTables(); track table.id) {
+      <div class="pp-card table-card" cdkDrag [cdkDragDisabled]="!dragEnabled()">
+        <div class="table-head">
+          @if (dragEnabled()) {
+            <mat-icon class="rt-drag" cdkDragHandle matTooltip="Drag to reorder">drag_indicator</mat-icon>
+          }
+          <button
+            type="button"
+            class="rt-chevron"
+            (click)="toggleCollapsed(table)"
+            [attr.aria-expanded]="!isCollapsed(table)"
+            [attr.aria-label]="isCollapsed(table) ? 'Expand table' : 'Collapse table'"
+          >
+            <mat-icon>{{ isCollapsed(table) ? 'chevron_right' : 'expand_more' }}</mat-icon>
+          </button>
+          @if (editingTableId() === table.id) {
+            <input
+              class="pp-input rename-input"
+              name="editingName"
+              [ngModel]="editingName()"
+              (ngModelChange)="editingName.set($event)"
+              (keyup.enter)="saveRename(table)"
+              (keyup.escape)="cancelRename()"
+            />
+            <button
+              mat-icon-button
+              color="primary"
+              matTooltip="Save name"
+              [disabled]="!editingName().trim()"
+              (click)="saveRename(table)"
+            >
+              <mat-icon>check</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Cancel" (click)="cancelRename()">
+              <mat-icon>close</mat-icon>
+            </button>
+          } @else {
+            <h2 class="table-name">{{ table.name }}</h2>
+            <span class="pp-spacer"></span>
+            <span class="item-count">{{ actionCount(table) }}</span>
+            <button mat-icon-button matTooltip="Week timeline" (click)="openTimeline(table)">
+              <mat-icon>view_timeline</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Duplicate table" (click)="duplicateTable(table)">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Rename" (click)="startRename(table)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              color="warn"
+              matTooltip="Delete table"
+              (click)="deleteTable(table)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </div>
+
+        @if (!isCollapsed(table)) {
+        @if (table.sections.length) {
+          @for (section of table.sections; track section.category?.id ?? 0) {
+            @if (section.category; as cat) {
+              <div class="cat-head" [class]="'cat-head cat-' + cat.color">
+                <span class="cat-dot"></span>
+                <input
+                  class="cat-name"
+                  [ngModel]="cat.name"
+                  (ngModelChange)="setCategoryName(table, cat, $event)"
+                  (blur)="persistCategoryName(table, cat)"
+                  aria-label="Category name"
+                />
+                <button
+                  type="button"
+                  class="cat-icon-btn"
+                  [matMenuTriggerFor]="catColorMenu"
+                  matTooltip="Category colour"
+                  aria-label="Category colour"
+                >
+                  <mat-icon>palette</mat-icon>
+                </button>
+                <mat-menu #catColorMenu="matMenu">
+                  <div class="cat-swatches">
+                    @for (c of categoryColors; track c) {
+                      <button
+                        type="button"
+                        class="cat-swatch"
+                        [class]="'cat-swatch csw-' + c"
+                        [class.active]="cat.color === c"
+                        (click)="setCategoryColor(table, cat, c)"
+                        [attr.aria-label]="'Colour ' + c"
+                      ></button>
+                    }
+                  </div>
+                </mat-menu>
+                <button
+                  type="button"
+                  class="cat-icon-btn danger"
+                  (click)="deleteCategory(table, cat)"
+                  matTooltip="Delete category (items are kept)"
+                  aria-label="Delete category"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            }
+            @if (!section.groups.length && section.category) {
+              <p class="no-items indented">No items in this category yet.</p>
+            }
+          <div class="items" [class.indented]="!!section.category">
+            @for (group of section.groups; track group.key) {
+              <div class="item">
+                <div class="item-main">
+                  <span class="item-title">{{ group.title }}</span>
+                  @if (group.time) {
+                    <span class="item-time">{{ group.time }}</span>
+                  }
+                </div>
+                <span class="item-days">
+                  @for (d of group.days; track d) {
+                    <span [class]="dayChipClass(d)">{{ dayName(d) }}</span>
+                  }
+                </span>
+                <button
+                  mat-icon-button
+                  matTooltip="Clone to another table"
+                  [matMenuTriggerFor]="cloneMenu"
+                >
+                  <mat-icon>content_copy</mat-icon>
+                </button>
+                <mat-menu #cloneMenu="matMenu">
+                  <div
+                    style="padding: 8px 16px 4px; font-family: var(--pp-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pp-faint);"
+                  >
+                    Clone to
+                  </div>
+                  @for (t of tables(); track t.id) {
+                    @if (t.id !== table.id) {
+                      <button mat-menu-item (click)="cloneGroupTo(table, group, t)">
+                        <mat-icon>sync_alt</mat-icon>
+                        <span>{{ t.name }}</span>
+                      </button>
+                    }
+                  }
+                  @if (tables().length <= 1) {
+                    <button mat-menu-item disabled>No other tables</button>
+                  }
+                  <button mat-menu-item (click)="cloneGroupTo(table, group, table)">
+                    <mat-icon>content_copy</mat-icon>
+                    <span>Duplicate here</span>
+                  </button>
+                </mat-menu>
+                <button mat-icon-button matTooltip="Edit item" (click)="editGroup(table, group)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  color="warn"
+                  matTooltip="Delete item"
+                  (click)="deleteGroup(table, group)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            }
+          </div>
+          }
+        } @else {
+          <p class="no-items">No items yet.</p>
+        }
+
+        <div class="table-actions">
+          <button class="pp-btn ghost" type="button" (click)="addItem(table)">
+            <mat-icon>add</mat-icon> Add item
+          </button>
+          <button class="pp-btn ghost" type="button" (click)="addCategory(table)">
+            <mat-icon>bookmark_add</mat-icon> Add category
+          </button>
+        </div>
+        }
+      </div>
+    }
+  </div>
+</div>

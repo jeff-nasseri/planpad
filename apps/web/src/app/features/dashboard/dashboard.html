@@ -1,0 +1,222 @@
+<div class="pp-page dash">
+  <div class="dash-head">
+    <div>
+      <div class="pp-eyebrow amber">{{ greeting() }}</div>
+      <h1>Here's your week at a glance.</h1>
+    </div>
+    @if (stats()?.currentWeekId) {
+      <a class="pp-btn" [routerLink]="['/weeks', stats()!.currentWeekId]">
+        <mat-icon>event_note</mat-icon> Current week
+      </a>
+    }
+  </div>
+
+  @if (stats()) {
+    <div class="hero-row">
+      <!-- Live age -->
+      <div class="pp-hero age">
+        <div class="card-head">
+          <span class="ic amber"><mat-icon>hourglass_top</mat-icon></span>
+          <span class="card-title">Live age</span>
+          <span class="card-meta">BORN {{ stats()!.dateOfBirth }}</span>
+        </div>
+        <div class="age-sub">You have been alive for</div>
+        <div class="age-grid">
+          @for (p of ageParts(); track p.label) {
+            <div class="age-part">
+              <div class="age-val" [class.accent]="p.accent" [class.pulse]="p.pulse">{{ p.value }}</div>
+              <div class="age-lbl">{{ p.label }}</div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Life in years -->
+      <div class="pp-card life">
+        <div class="card-head">
+          <span class="ic amber"><mat-icon>schedule</mat-icon></span>
+          <span class="card-title">Life in years</span>
+        </div>
+        <div class="life-sub">
+          {{ lifeYears() | number: '1.1-1' }} of 100 years lived ·
+          <span class="amber">{{ pct(lifeYears() / 100) }}</span>
+        </div>
+        <div class="life-grid">
+          @for (c of cells(); track $index) {
+            <span
+              class="life-cell"
+              [style.background]="cellBackground(c)"
+              [style.borderColor]="cellBorderColor(c)"
+            ></span>
+          }
+        </div>
+        <div class="life-legend">
+          <span><span class="dot full"></span>LIVED</span>
+          <span><span class="dot half"></span>THIS YEAR</span>
+          <span><span class="dot empty"></span>REMAINING</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overall completion -->
+    <div class="pp-card completion">
+      <div class="completion-head">
+        <div class="card-head">
+          <span class="ic sage"><mat-icon>trending_up</mat-icon></span>
+          <span class="card-title">Overall routine completion</span>
+        </div>
+        <div class="completion-pct">
+          {{ (stats()!.overallCompletionRate ?? 0) * 100 | number: '1.0-0' }}<span>%</span>
+        </div>
+      </div>
+      <div class="pp-progress">
+        <span [style.width.%]="(stats()!.overallCompletionRate ?? 0) * 100"></span>
+      </div>
+      <div class="completion-note">{{ stats()!.weekCount }} weeks generated · keep the candle lit 🕯</div>
+    </div>
+
+    <!-- Shortcuts: active week + current cost month -->
+    <div class="pp-card shortcuts">
+      <div class="card-head">
+        <span class="ic amber"><mat-icon>bolt</mat-icon></span>
+        <span class="card-title">Shortcuts</span>
+      </div>
+      <div class="shortcut-grid">
+        @if (stats()!.currentWeekId; as weekId) {
+          <a class="pp-shortcut" [routerLink]="['/weeks', weekId]">
+            <mat-icon>event_note</mat-icon>
+            <div class="sc-text">
+              <div class="sc-title">Current week</div>
+              <div class="sc-sub mono">OPEN THIS WEEK'S PLANNING</div>
+            </div>
+          </a>
+        } @else {
+          <a class="pp-shortcut" routerLink="/timeline">
+            <mat-icon>event_note</mat-icon>
+            <div class="sc-text">
+              <div class="sc-title">Current week</div>
+              <div class="sc-sub mono">NO WEEK YET — OPEN TIMELINE</div>
+            </div>
+          </a>
+        }
+        @if (monthCostLink(); as link) {
+          <a class="pp-shortcut" [routerLink]="link">
+            <mat-icon>payments</mat-icon>
+            <div class="sc-text">
+              <div class="sc-title">Current month costs</div>
+              <div class="sc-sub mono">{{ monthCostLabel().toUpperCase() }}</div>
+            </div>
+          </a>
+          <a class="pp-shortcut total" [routerLink]="link">
+            <mat-icon>account_balance_wallet</mat-icon>
+            <div class="sc-text">
+              <div class="sc-title mono sc-amount">{{ monthCostTotal() }}</div>
+              <div class="sc-sub mono">TOTAL THIS MONTH</div>
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Habit analytics -->
+    @if (habitStats(); as hs) {
+      @if (hs.current || habitTrend().length) {
+        <div class="pp-card habit-stats">
+          <div class="card-head">
+            <span class="ic sage"><mat-icon>fact_check</mat-icon></span>
+            <span class="card-title">Habits</span>
+            @if (hs.current) {
+              <span class="card-meta">{{ hs.current.name.toUpperCase() }}</span>
+            }
+            <a class="pp-btn secondary hb-open" routerLink="/habits">Open habits</a>
+          </div>
+
+          @if (hs.current && hs.current.habits.length) {
+            <div class="hb-rows">
+              @for (h of hs.current.habits; track h.id) {
+                <div class="hb-row">
+                  <span class="hb-name">{{ h.title }}</span>
+                  <span
+                    class="hb-streak mono"
+                    [class.hot]="h.streak >= 3"
+                    matTooltip="Current streak (consecutive days)"
+                  >🔥 {{ h.streak }}</span>
+                  <div class="pp-progress hb-bar">
+                    <span [style.width.%]="h.rate * 100"></span>
+                  </div>
+                  <span class="hb-pct mono">{{ (h.rate * 100).toFixed(0) }}%</span>
+                </div>
+              }
+            </div>
+          } @else if (hs.current) {
+            <p class="hb-empty mono">This month's table has no habits yet.</p>
+          } @else {
+            <p class="hb-empty mono">No habit table for this month — create one in Habits.</p>
+          }
+
+          @if (habitTrend().length) {
+            <div class="hb-trend mono">
+              <span class="hb-trend-lbl">TREND</span>
+              @for (m of habitTrend(); track m.key) {
+                <span class="hb-trend-cell">{{ m.label }} {{ m.pct }}%</span>
+              }
+              @if (habitTrendDelta(); as delta) {
+                <span
+                  class="hb-trend-delta"
+                  [class.up]="delta.startsWith('+')"
+                  matTooltip="Change vs the previous month"
+                >{{ delta }} pts</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- Calendar activity overview -->
+    @if (calendar(); as cal) {
+      <div class="pp-card overview">
+        <div class="card-head">
+          <span class="ic amber"><mat-icon>calendar_month</mat-icon></span>
+          <span class="card-title">Activity overview</span>
+          <span class="card-meta">{{ calYear }}</span>
+        </div>
+        <app-year-heatmap
+          [months]="cal.months"
+          [selectedDate]="selectedCalDay()?.date ?? null"
+          (daySelect)="selectCalDay($event)"
+        />
+        @if (selectedCalDay(); as d) {
+          <div class="overview-summary">
+            <span class="mono overview-date">{{ calDayLabel() }}</span>
+            <span class="mono overview-count">{{ d.doneItems }}/{{ d.totalItems }} routine items · {{ pct(d.completionRate) }}</span>
+            @if (d.weekId != null) {
+              <a class="pp-btn secondary overview-open" [routerLink]="['/weeks', d.weekId]">Open week</a>
+            }
+          </div>
+        } @else {
+          <div class="overview-hint mono">Click a day for a short summary of its activity.</div>
+        }
+      </div>
+    }
+
+    <!-- Stats -->
+    <div class="bottom-row">
+      <div>
+        <div class="pp-eyebrow">At a glance</div>
+        <div class="stat-grid">
+          @for (t of statTiles(); track t.label) {
+            <a class="pp-stat" [routerLink]="t.link">
+              <div class="num" [class.amber]="t.tone === 'amber'" [class.sage]="t.tone === 'sage'">
+                {{ t.value }}
+              </div>
+              <div class="lbl">{{ t.label }}</div>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="pp-empty">Loading…</div>
+  }
+</div>

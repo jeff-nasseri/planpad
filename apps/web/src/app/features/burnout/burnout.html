@@ -1,0 +1,71 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Burnout</h1>
+      <p class="pp-page-subtitle">Track burnout level, triggers and contributing factors.</p>
+    </div>
+    <button class="pp-btn" type="button" (click)="newEntry()">
+      <mat-icon>add</mat-icon> New entry
+    </button>
+  </div>
+
+  @if (loading() && !items().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (items().length) {
+    <div class="pp-cards">
+      @for (e of items(); track e.id) {
+        <div class="burnout-card" [class]="colorClass(e.color)">
+          <div class="bc-top">
+            <span class="bc-date">{{ e.date }}</span>
+            <span class="pp-spacer"></span>
+            <span class="bc-level">{{ e.level }}/10</span>
+            <button mat-icon-button matTooltip="Edit" (click)="edit(e)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" matTooltip="Delete" (click)="remove(e)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+
+          <div class="pp-progress bc-bar"><span [style.width.%]="levelPct(e)"></span></div>
+
+          @if (e.description) {
+            <p class="bc-desc">{{ e.description }}</p>
+          }
+
+          @if (e.reason) {
+            <div class="bc-reason">
+              <span class="bc-reason-label">Reason</span>
+              {{ e.reason }}
+            </div>
+          }
+
+          @if (e.factors.length) {
+            <div class="bc-factors">
+              @for (f of e.factors; track f) {
+                <span class="bc-factor">
+                  <app-burnout-factor-icon class="bf-ic" [factor]="f" />
+                  {{ factorLabel(f) }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    @if (hasMore()) {
+      <div class="pp-loadmore">
+        <button class="pp-btn secondary" type="button" (click)="loadMore()" [disabled]="loadingMore()">
+          <mat-icon>expand_more</mat-icon> {{ loadingMore() ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    }
+  } @else if (!loading()) {
+    <div class="pp-empty">
+      <mat-icon>local_fire_department</mat-icon>
+      <p>No burnout entries yet. Log one to start tracking.</p>
+    </div>
+  }
+</div>

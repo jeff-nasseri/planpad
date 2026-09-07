@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit reminder' : 'New reminder' }}</h2>
+<mat-dialog-content>
+  <label class="pp-label">Title</label>
+  <input
+    class="pp-input"
+    [ngModel]="title()"
+    (ngModelChange)="title.set($event)"
+    placeholder="e.g. Renew domain"
+    cdkFocusInitial
+  />
+
+  <label class="pp-label field-gap">Description</label>
+  <textarea
+    class="pp-textarea"
+    rows="3"
+    [ngModel]="description()"
+    (ngModelChange)="description.set($event)"
+    placeholder="Optional details"
+  ></textarea>
+
+  <label class="pp-label field-gap">Level</label>
+  <div class="level-toggles">
+    @for (l of levels; track l) {
+      <button
+        type="button"
+        class="level-toggle"
+        [class]="'lvl-' + l"
+        [class.on]="level() === l"
+        (click)="level.set(l)"
+      >
+        {{ levelLabel(l) }}
+      </button>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Add' }}
+  </button>
+</mat-dialog-actions>

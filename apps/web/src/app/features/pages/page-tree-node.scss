@@ -1,0 +1,171 @@
+.tree-node {
+  display: block;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+}
+
+.tree-row:hover {
+  background: var(--pp-amber-tint-soft);
+}
+
+.tree-row[draggable='true'] {
+  cursor: grab;
+}
+
+.tree-indent {
+  flex: none;
+}
+
+.tree-toggle {
+  flex: none;
+  width: 22px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--pp-faint);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.tree-toggle:hover {
+  color: var(--pp-amber-text);
+  background: var(--pp-amber-tint-soft);
+}
+
+.tree-toggle.spacer {
+  cursor: default;
+}
+
+.tree-toggle.spacer:hover {
+  background: transparent;
+}
+
+.tree-toggle .chevron {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.tree-toggle.open .chevron {
+  transform: rotate(90deg);
+}
+
+.tree-count {
+  flex: none;
+  font-family: var(--pp-mono);
+  font-size: 10px;
+  color: var(--pp-faint);
+  background: var(--pp-hollow);
+  padding: 1px 7px;
+  border-radius: 10px;
+  margin-left: auto;
+}
+
+/* Highlighted when a dragged node hovers this row as a drop target. */
+.tree-row.drop-target {
+  background: var(--pp-amber-tint);
+  outline: 1px dashed var(--pp-amber);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+.tree-row:hover .tree-action {
+  opacity: 1;
+}
+
+.tree-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--pp-muted);
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.tree-link.active {
+  background: var(--pp-amber-tint);
+  color: var(--pp-amber-text);
+  font-weight: 500;
+}
+
+.tree-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--pp-faint);
+}
+
+.tree-link:hover .tree-icon {
+  color: var(--pp-amber-text);
+}
+
+.tree-link.active .tree-icon {
+  color: var(--pp-amber-text);
+}
+
+.tree-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-actions {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.tree-action {
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.15s ease, color 0.15s ease;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-muted);
+  cursor: pointer;
+}
+
+.tree-action:hover {
+  background: var(--pp-amber-tint-soft);
+  color: var(--pp-amber-text);
+}
+
+.tree-action.danger:hover {
+  background: var(--pp-rose-tint);
+  color: var(--pp-rose);
+}
+
+.tree-action mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+
+.tree-children {
+  display: block;
+}

@@ -1,0 +1,278 @@
+/* ============================================================
+   Card head (icon chip + title) — mirrors the dashboard
+   ============================================================ */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 4px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ic mat-icon {
+  font-size: 15px;
+  height: 15px;
+  width: 15px;
+}
+.ic.amber {
+  background: var(--pp-amber-tint);
+}
+.ic.amber mat-icon {
+  color: var(--pp-amber-text);
+}
+
+/* ============================================================
+   Generate weeks (hero) card
+   ============================================================ */
+.generate-card {
+  padding: 24px;
+  margin-bottom: 18px;
+}
+.generate-sub {
+  color: var(--pp-muted);
+  font-size: 13.5px;
+  margin: 4px 0 18px;
+  max-width: 640px;
+}
+.generate-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.date-input {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  font-family: var(--pp-mono);
+  font-size: 13px;
+  color: var(--pp-text-soft);
+  letter-spacing: 0.02em;
+  color-scheme: dark;
+}
+:host-context(html[data-theme='light']) .date-input {
+  color-scheme: light;
+}
+.generate-row .arrow {
+  font-family: var(--pp-mono);
+  color: var(--pp-faint);
+  font-size: 15px;
+}
+.generate-row .pp-btn mat-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+}
+
+/* Indeterminate loaders sit just under the hero card */
+mat-progress-bar {
+  margin-bottom: 14px;
+}
+
+/* ============================================================
+   Year / month accordion
+   ============================================================ */
+.year-accordion {
+  margin-top: 4px;
+  display: block;
+}
+.month-accordion {
+  display: block;
+  margin: 4px 0;
+}
+
+/* Panel header layout: title on the left, progress + % on the right */
+.year-panel ::ng-deep .mat-expansion-panel-header,
+.month-panel ::ng-deep .mat-expansion-panel-header {
+  padding: 0 22px;
+}
+.year-panel ::ng-deep .mat-expansion-panel-body,
+.month-panel ::ng-deep .mat-expansion-panel-body {
+  padding: 0 22px 12px;
+}
+.month-panel {
+  background: var(--pp-surface-2) !important;
+}
+
+.year-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--pp-text);
+  letter-spacing: 0.02em;
+}
+.month-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pp-text);
+}
+
+/* The panel description holds the progress bar + percentage */
+mat-panel-description {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  color: var(--pp-muted);
+}
+.year-bar,
+.month-bar {
+  flex: 1 1 auto;
+  max-width: 320px;
+  height: 10px;
+}
+.month-bar {
+  max-width: 240px;
+}
+.rate-pct {
+  font-size: 13px;
+  color: var(--pp-sage-text);
+  min-width: 42px;
+  text-align: right;
+}
+
+/* ============================================================
+   Week rows
+   ============================================================ */
+.week-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid var(--pp-border-row);
+  flex-wrap: wrap;
+}
+.week-row:first-child {
+  border-top: none;
+}
+
+.week-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.week-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--pp-text);
+  flex-wrap: wrap;
+}
+.week-label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.week-title:hover .week-label {
+  color: var(--pp-amber-text);
+}
+.week-dates {
+  font-size: 11.5px;
+  color: var(--pp-muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.week-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+.week-progress .pp-progress {
+  flex: 1 1 auto;
+  height: 10px;
+}
+.week-pct {
+  font-size: 12px;
+  color: var(--pp-sage-text);
+  min-width: 38px;
+  text-align: right;
+}
+
+.week-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.week-open,
+.week-delete {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.week-open {
+  color: var(--pp-amber-text);
+  text-decoration: none;
+}
+.week-open:hover {
+  background: var(--pp-amber-tint-soft);
+}
+.week-delete {
+  color: var(--pp-rose);
+}
+.week-delete:hover {
+  background: var(--pp-rose-tint);
+}
+.week-open mat-icon,
+.week-delete mat-icon {
+  font-size: 19px;
+  height: 19px;
+  width: 19px;
+}
+
+/* month header → month cost detail */
+.month-costs-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  margin-left: 10px;
+  color: var(--pp-faint);
+  text-decoration: none;
+  flex: none;
+}
+.month-costs-link:hover {
+  background: var(--pp-amber-tint);
+  color: var(--pp-amber-text);
+}
+.month-costs-link mat-icon {
+  font-size: 16px;
+  height: 16px;
+  width: 16px;
+}
+
+@media (max-width: 720px) {
+  .year-bar,
+  .month-bar {
+    max-width: 160px;
+  }
+  .week-progress {
+    flex-basis: 100%;
+  }
+}

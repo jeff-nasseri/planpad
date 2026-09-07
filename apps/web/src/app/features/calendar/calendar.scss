@@ -1,0 +1,440 @@
+/* ---- Mono year picker in the page header ---- */
+.cal-year-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--pp-mono);
+}
+
+.cal-year-nav {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--pp-faint);
+  font-family: var(--pp-mono);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 8px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.cal-year-nav:hover:not(:disabled) {
+  color: var(--pp-amber-text);
+  background: var(--pp-amber-tint-soft);
+}
+.cal-year-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cal-year-label {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--pp-text);
+  min-width: 58px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Main heatmap card ---- */
+.cal-card {
+  padding: 24px;
+  margin-top: 4px;
+}
+
+.cal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.cal-summary-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pp-text);
+}
+
+/* ---- LESS .. MORE legend ---- */
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+}
+
+.cal-legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.cal-legend-swatch.s0 {
+  background: var(--pp-hollow);
+}
+.cal-legend-swatch.s1 {
+  background: color-mix(in srgb, var(--pp-amber) 30%, var(--pp-hollow));
+}
+.cal-legend-swatch.s2 {
+  background: color-mix(in srgb, var(--pp-amber) 60%, var(--pp-hollow));
+}
+.cal-legend-swatch.s3 {
+  background: var(--pp-amber);
+}
+
+/* ---- GitHub-style heatmap ---- */
+.cal-heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.cal-heatmap {
+  min-width: 680px;
+}
+
+/* Month labels: a grid whose columns mirror the week columns below so each
+   label can be placed at the start column of its month. */
+.cal-month-row {
+  display: grid;
+  grid-auto-columns: 12px;
+  grid-auto-flow: column;
+  gap: 4px;
+  height: 14px;
+  margin-bottom: 8px;
+  font-size: 10px;
+  color: var(--pp-faint);
+}
+.cal-month-label {
+  grid-row: 1;
+  white-space: nowrap;
+}
+
+.cal-weeks {
+  display: flex;
+  gap: 4px;
+}
+
+.cal-week-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-day {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pp-hollow);
+}
+.cal-day.weekend {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-sage) 35%, transparent);
+}
+.cal-day-blank {
+  background: transparent;
+}
+
+/* Day cells are clickable buttons — strip native chrome, keep the swatch look. */
+button.cal-day {
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+button.cal-day:hover {
+  box-shadow: 0 0 0 1px var(--pp-amber-text);
+}
+button.cal-day:focus-visible {
+  box-shadow: var(--pp-focus-ring);
+}
+button.cal-day.weekend:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pp-sage) 35%, transparent),
+    0 0 0 1px var(--pp-amber-text);
+}
+button.cal-day.selected,
+button.cal-day.weekend.selected {
+  box-shadow: 0 0 0 2px var(--pp-amber);
+  transform: scale(1.18);
+}
+
+/* ---- Selected-day detail panel (GitHub-style drill-down) ---- */
+.cal-detail {
+  padding: 22px 24px;
+  margin-top: 16px;
+  animation: pp-rise 0.2s ease;
+}
+.cal-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.cal-detail-date {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pp-text);
+  margin-top: 4px;
+}
+.cal-detail-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--pp-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 8px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.cal-detail-close:hover {
+  color: var(--pp-amber-text);
+  background: var(--pp-amber-tint-soft);
+}
+.cal-detail-close mat-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+}
+.cal-detail-summary {
+  font-size: 12px;
+  color: var(--pp-muted);
+  margin-bottom: 10px;
+}
+.cal-detail-progress {
+  margin-bottom: 18px;
+}
+/* Done (green) + denied (red) progress bars for the selected day. */
+.cal-detail-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.cal-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cal-bar-label {
+  width: 52px;
+  font-size: 11px;
+  font-family: var(--pp-mono);
+  color: var(--pp-faint);
+}
+.cal-bar-label.denied {
+  color: var(--pp-level-critical);
+}
+.cal-bar-row .pp-progress {
+  flex: 1;
+}
+.cal-bar-row .pp-progress.denied span {
+  background: var(--pp-level-critical);
+}
+.cal-detail-empty {
+  padding: 18px 4px;
+  color: var(--pp-muted);
+  font-size: 14px;
+}
+.cal-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Mini checklist rows — reuse the dashboard "this week" look. */
+.cal-detail .check-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 11px;
+}
+.cal-detail .check-row.done {
+  background: var(--pp-sage-wash);
+}
+.cal-detail .cb {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--pp-border-dash);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-detail .cb.checked {
+  background: var(--pp-sage);
+  border-color: var(--pp-sage);
+}
+.cal-detail .cb.deny-checked {
+  background: var(--pp-level-critical);
+  border-color: var(--pp-level-critical);
+}
+.cal-detail .cb.deny-checked mat-icon {
+  color: #fff;
+}
+.cal-detail .check-row.denied {
+  background: var(--pp-level-critical-tint);
+}
+.cal-detail .check-row.denied .ci-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--pp-level-critical);
+  color: var(--pp-faint);
+}
+.cal-detail .cb mat-icon {
+  font-size: 13px;
+  height: 13px;
+  width: 13px;
+  color: var(--pp-on-amber);
+}
+.cal-detail .ci-title {
+  flex: 1;
+  font-size: 14px;
+}
+.cal-detail .check-row.done .ci-title {
+  text-decoration: line-through;
+  color: var(--pp-faint);
+}
+.cal-detail .ci-time {
+  font-family: var(--pp-mono);
+  font-size: 10px;
+  color: var(--pp-faint);
+}
+
+/* ---- daily progress chart ---- */
+.cal-chart-card {
+  margin-top: 18px;
+  padding: 20px 22px;
+}
+.cal-chart-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--pp-faint);
+}
+.ccl-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ccl-swatch {
+  width: 12px;
+  flex: none;
+}
+.ccl-swatch.bar {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--pp-amber);
+}
+.ccl-swatch.line {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pp-sage);
+}
+.ccl-swatch.actual {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--pp-sage);
+}
+/* currency switch (only when the year holds more than one) */
+.ccl-switch {
+  display: flex;
+  gap: 4px;
+  margin-right: 4px;
+}
+.ccl-cur {
+  border: 1px solid var(--pp-border);
+  background: transparent;
+  color: var(--pp-faint);
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ccl-cur:hover {
+  border-color: var(--pp-amber);
+  color: var(--pp-amber-text);
+}
+.ccl-cur.on {
+  background: var(--pp-amber-tint);
+  border-color: var(--pp-amber);
+  color: var(--pp-amber-text);
+}
+.cal-chart-sub,
+.cal-chart-table-note {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--pp-faint);
+}
+.cal-chart-sub {
+  margin: 2px 0 8px;
+}
+.cal-chart-table-note {
+  margin-top: 8px;
+  letter-spacing: 0.04em;
+}
+.cal-chart-scroll {
+  overflow-x: auto;
+}
+.cal-chart {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+.cc-grid {
+  stroke: var(--pp-border);
+  opacity: 0.45;
+  stroke-width: 1;
+}
+.cc-ylab,
+.cc-xlab {
+  fill: var(--pp-faint);
+  font-family: var(--pp-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+.cc-ylab {
+  text-anchor: end;
+}
+.cc-xlab {
+  text-anchor: middle;
+}
+.cc-bar {
+  fill: var(--pp-amber);
+  opacity: 0.9;
+}
+.cc-avg {
+  fill: none;
+  stroke: var(--pp-sage);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+.cc-bar.actual {
+  fill: var(--pp-sage);
+}
+.cc-hit {
+  fill: transparent;
+}
+.cc-hit:hover {
+  fill: color-mix(in srgb, var(--pp-amber) 9%, transparent);
+}
+.cc-hit.clickable {
+  cursor: pointer;
+}
+.cal-chart-empty {
+  color: var(--pp-faint);
+  font-size: 11px;
+  margin: 8px 0 0;
+}

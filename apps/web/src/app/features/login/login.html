@@ -1,0 +1,63 @@
+<div class="login-wrap">
+  <mat-card class="login-card">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <div class="login-brand">
+      <mat-icon>event_note</mat-icon>
+      <span>PlanPad</span>
+    </div>
+    <p class="login-sub">Plan your weeks, routines, ideas and more.</p>
+
+    <form (ngSubmit)="submit()">
+      @if (!requiresTotp()) {
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Username</mat-label>
+          <input
+            matInput
+            name="username"
+            [ngModel]="username()"
+            (ngModelChange)="username.set($event)"
+            autocomplete="username"
+            required
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            type="password"
+            name="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            autocomplete="current-password"
+            required
+          />
+        </mat-form-field>
+      } @else {
+        <p class="totp-hint">Two-factor authentication is enabled. Enter the 6-digit code from your authenticator app.</p>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Authentication code</mat-label>
+          <input
+            matInput
+            name="totp"
+            inputmode="numeric"
+            maxlength="6"
+            [ngModel]="totp()"
+            (ngModelChange)="totp.set($event)"
+            autocomplete="one-time-code"
+          />
+        </mat-form-field>
+      }
+
+      <button mat-flat-button color="primary" class="full-width" type="submit" [disabled]="loading()">
+        {{ requiresTotp() ? 'Verify' : 'Sign in' }}
+      </button>
+    </form>
+
+    @if (!requiresTotp()) {
+      <p class="login-default">Default credentials: <code>admin</code> / <code>admin</code></p>
+    }
+  </mat-card>
+</div>

@@ -1,0 +1,235 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Security</h1>
+      <p class="pp-page-subtitle">Login activity, failed attempts and IP blacklist.</p>
+    </div>
+  </div>
+
+  <mat-tab-group animationDuration="0ms">
+    <!-- ============================ Login Log ============================ -->
+    <mat-tab label="Login Log">
+      <div class="tab-body">
+        <div class="sec-toolbar">
+          <div class="sec-eyebrow">
+            <span class="pp-eyebrow">{{ rangeLabel() }}</span>
+          </div>
+          <button class="pp-btn danger" type="button" (click)="clearLog()" [disabled]="!total()">
+            <mat-icon>delete_sweep</mat-icon> Clear log
+          </button>
+        </div>
+
+        @if (loginLog().length) {
+          <div class="pp-card sec-table-card">
+            <div class="sec-scroll">
+              <table class="sec-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Username</th>
+                    <th>Result</th>
+                    <th>IP</th>
+                    <th>Browser</th>
+                    <th>OS</th>
+                    <th>Device</th>
+                    <th>Region</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of loginLog(); track e.id) {
+                    <tr>
+                      <td class="mono nowrap">{{ formatTime(e.createdAt) }}</td>
+                      <td>{{ e.username || '—' }}</td>
+                      <td>
+                        @if (e.success) {
+                          <span class="pp-chip done">Success</span>
+                        } @else {
+                          <span class="pp-chip fail">{{ e.reason || 'Failed' }}</span>
+                        }
+                      </td>
+                      <td class="mono">{{ e.ip }}</td>
+                      <td>{{ e.browser || '—' }}</td>
+                      <td>{{ e.os || '—' }}</td>
+                      <td>{{ e.device || '—' }}</td>
+                      <td>{{ e.region || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          @if (totalPages() > 1) {
+            <div class="sec-pager">
+              <button class="pp-btn secondary" type="button" (click)="prevPage()" [disabled]="!canPrev()">
+                <mat-icon>chevron_left</mat-icon> Prev
+              </button>
+              <span class="sec-pager-label mono">Page {{ page() + 1 }} of {{ totalPages() }}</span>
+              <button class="pp-btn secondary" type="button" (click)="nextPage()" [disabled]="!canNext()">
+                Next <mat-icon>chevron_right</mat-icon>
+              </button>
+            </div>
+          }
+        } @else {
+          <div class="pp-empty">
+            <mat-icon>history</mat-icon>
+            <p>No login events recorded yet.</p>
+          </div>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ========================= Login Attempts ========================= -->
+    <mat-tab label="Login Attempts">
+      <div class="tab-body">
+        <div class="pp-eyebrow sec-section-title">Failed attempts</div>
+        @if (failures().length) {
+          <div class="pp-card sec-table-card">
+            <div class="sec-scroll">
+              <table class="sec-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Username</th>
+                    <th>Reason</th>
+                    <th>IP</th>
+                    <th>Browser</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of failures(); track e.id) {
+                    <tr>
+                      <td class="mono nowrap">{{ formatTime(e.createdAt) }}</td>
+                      <td>{{ e.username || '—' }}</td>
+                      <td><span class="pp-chip fail">{{ e.reason || 'Failed' }}</span></td>
+                      <td class="mono">{{ e.ip }}</td>
+                      <td>{{ e.browser || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else {
+          <div class="pp-empty">
+            <mat-icon>verified_user</mat-icon>
+            <p>No failed login attempts. All clear.</p>
+          </div>
+        }
+
+        <div class="pp-eyebrow sec-section-title">Blacklisted IPs</div>
+        @if (blockedIps().length) {
+          <div class="sec-block-list">
+            @for (info of blockedIps(); track info.ip) {
+              <div class="pp-card sec-block-row">
+                <div class="sec-block-main">
+                  <span class="mono sec-block-ip">{{ info.ip }}</span>
+                  <span class="pp-chip" [class.fail]="!info.manual">{{ blockReasonLabel(info) }}</span>
+                </div>
+                <div class="sec-block-meta">
+                  <span class="sec-meta-label">Until</span>
+                  <span class="mono">{{ blockUntilLabel(info) }}</span>
+                </div>
+                <button class="pp-btn secondary" type="button" (click)="unblock(info.ip)">
+                  <mat-icon>lock_open</mat-icon> Unblock
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="pp-empty">
+            <mat-icon>shield</mat-icon>
+            <p>No IPs are currently blacklisted.</p>
+          </div>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ========================= IP Management ========================= -->
+    <mat-tab label="IP Management">
+      <div class="tab-body">
+        <div class="pp-card sec-form-card">
+          <div class="pp-eyebrow sec-form-title">Block an IP manually</div>
+          <div class="pp-toolbar sec-block-form">
+            <input
+              class="pp-input sec-ip-input"
+              placeholder="IP address (e.g. 203.0.113.7)"
+              [ngModel]="blockIpInput()"
+              (ngModelChange)="blockIpInput.set($event)"
+              name="blockIp"
+            />
+            <input
+              class="pp-input sec-reason-input"
+              placeholder="Reason (optional)"
+              [ngModel]="blockReason()"
+              (ngModelChange)="blockReason.set($event)"
+              name="blockReason"
+            />
+            <button class="pp-btn" type="button" (click)="block(blockIpInput(), blockReason())">
+              <mat-icon>block</mat-icon> Block IP
+            </button>
+          </div>
+          <div class="sec-warning">
+            <mat-icon>warning</mat-icon>
+            Blocking your own IP could lock you out of PlanPad. Double-check the address before
+            blocking.
+          </div>
+        </div>
+
+        @if (ips().length) {
+          <div class="pp-card sec-table-card">
+            <div class="sec-scroll">
+              <table class="sec-table">
+                <thead>
+                  <tr>
+                    <th>IP</th>
+                    <th>Attempts</th>
+                    <th>Failures</th>
+                    <th>Last seen</th>
+                    <th>Browser / OS</th>
+                    <th>Blocked?</th>
+                    <th class="sec-action-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (info of ips(); track info.ip) {
+                    <tr>
+                      <td class="mono">{{ info.ip }}</td>
+                      <td class="mono">{{ info.attempts }}</td>
+                      <td class="mono">{{ info.failures }}</td>
+                      <td class="mono nowrap">{{ formatTime(info.lastSeen) }}</td>
+                      <td>{{ agentLine(info) }}</td>
+                      <td>
+                        @if (info.blocked) {
+                          <span class="pp-chip fail">Blocked</span>
+                        } @else {
+                          <span class="sec-dash">—</span>
+                        }
+                      </td>
+                      <td class="sec-action-col">
+                        @if (info.blocked) {
+                          <button class="pp-btn secondary sec-row-btn" type="button" (click)="unblock(info.ip)">
+                            <mat-icon>lock_open</mat-icon> Unblock
+                          </button>
+                        } @else {
+                          <button class="pp-btn danger sec-row-btn" type="button" (click)="block(info.ip)">
+                            <mat-icon>block</mat-icon> Block
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else {
+          <div class="pp-empty">
+            <mat-icon>devices</mat-icon>
+            <p>No IPs have attempted to log in yet.</p>
+          </div>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

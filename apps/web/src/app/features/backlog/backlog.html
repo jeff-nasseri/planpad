@@ -1,0 +1,155 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Backlog</h1>
+      <p class="pp-page-subtitle">Drag cards between To do and Done.</p>
+    </div>
+    <button class="pp-btn" (click)="newCard()">
+      <mat-icon>add</mat-icon> New card
+    </button>
+  </div>
+
+  <div class="pp-toolbar">
+    <div class="pp-search">
+      <mat-icon>search</mat-icon>
+      <input
+        class="pp-input"
+        placeholder="Search cards…"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+      />
+    </div>
+    <select class="pp-select" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+      <option value="newest">Newest</option>
+      <option value="oldest">Oldest</option>
+      <option value="title">Title A–Z</option>
+      <option value="date">Date</option>
+    </select>
+  </div>
+
+  @if (loading() && isEmpty()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="kanban">
+    <!-- To do column -->
+    <section class="kanban-col">
+      <header class="kanban-head">
+        <span class="kanban-label">To do</span>
+        <span class="pp-chip todo">{{ filteredTodo().length }}</span>
+      </header>
+      <div
+        cdkDropList
+        #todoList="cdkDropList"
+        [cdkDropListData]="filteredTodo()"
+        [cdkDropListConnectedTo]="[doneList]"
+        class="kanban-list"
+        (cdkDropListDropped)="drop($event, 'todo')"
+      >
+        @for (card of filteredTodo(); track card.id) {
+          <div class="pp-card kanban-card" cdkDrag>
+            <div class="card-drag-handle" cdkDragHandle aria-label="Drag card">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <strong class="card-title">{{ card.title }}</strong>
+                <button
+                  mat-icon-button
+                  class="card-menu-btn"
+                  [matMenuTriggerFor]="cardMenu"
+                  aria-label="Card actions"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #cardMenu="matMenu">
+                  <button mat-menu-item (click)="editCard(card)">
+                    <mat-icon>edit</mat-icon> Edit
+                  </button>
+                  <button mat-menu-item (click)="deleteCard(card)">
+                    <mat-icon>delete</mat-icon> Delete
+                  </button>
+                </mat-menu>
+              </div>
+              @if (card.description) {
+                <p class="card-desc">{{ card.description }}</p>
+              }
+              @if (card.date || card.weekId) {
+                <div class="card-meta">
+                  @if (card.date) {
+                    <span class="pp-chip date">{{ dottedDate(card.date) }}</span>
+                  }
+                  @if (card.weekId) {
+                    <span class="pp-chip">Week</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="kanban-empty">No cards to do.</div>
+        }
+      </div>
+    </section>
+
+    <!-- Done column -->
+    <section class="kanban-col">
+      <header class="kanban-head">
+        <span class="kanban-label">Done</span>
+        <span class="pp-chip done">{{ filteredDone().length }}</span>
+      </header>
+      <div
+        cdkDropList
+        #doneList="cdkDropList"
+        [cdkDropListData]="filteredDone()"
+        [cdkDropListConnectedTo]="[todoList]"
+        class="kanban-list"
+        (cdkDropListDropped)="drop($event, 'done')"
+      >
+        @for (card of filteredDone(); track card.id) {
+          <div class="pp-card kanban-card done" cdkDrag>
+            <div class="card-drag-handle" cdkDragHandle aria-label="Drag card">
+              <mat-icon>drag_indicator</mat-icon>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <strong class="card-title">{{ card.title }}</strong>
+                <button
+                  mat-icon-button
+                  class="card-menu-btn"
+                  [matMenuTriggerFor]="cardMenu"
+                  aria-label="Card actions"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #cardMenu="matMenu">
+                  <button mat-menu-item (click)="editCard(card)">
+                    <mat-icon>edit</mat-icon> Edit
+                  </button>
+                  <button mat-menu-item (click)="deleteCard(card)">
+                    <mat-icon>delete</mat-icon> Delete
+                  </button>
+                </mat-menu>
+              </div>
+              @if (card.description) {
+                <p class="card-desc">{{ card.description }}</p>
+              }
+              @if (card.date || card.weekId) {
+                <div class="card-meta">
+                  @if (card.date) {
+                    <span class="pp-chip done">{{ dottedDate(card.date) }}</span>
+                  }
+                  @if (card.weekId) {
+                    <span class="pp-chip done">Week</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="kanban-empty">Nothing done yet.</div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,236 @@
+/* goal colour → --gc (mirrors goal-roadmap.scss) */
+.gc-amber {
+  --gc: var(--pp-amber);
+}
+.gc-sage {
+  --gc: var(--pp-sage);
+}
+.gc-rose {
+  --gc: var(--pp-level-critical);
+}
+.gc-sky {
+  --gc: #5b9bd5;
+}
+.gc-violet {
+  --gc: #8b7cd8;
+}
+
+/* card header shared with the dashboard cards */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.card-meta {
+  font-family: var(--pp-mono);
+  font-size: 10.5px;
+  color: var(--pp-faint);
+  margin-left: auto;
+  letter-spacing: 0.06em;
+}
+.ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  mat-icon {
+    font-size: 15px;
+    height: 15px;
+    width: 15px;
+  }
+  &.amber {
+    background: var(--pp-amber-tint);
+    mat-icon {
+      color: var(--pp-amber-text);
+    }
+  }
+  &.sage {
+    background: var(--pp-sage-tint);
+    mat-icon {
+      color: var(--pp-sage-text);
+    }
+  }
+}
+
+.roadmap-card,
+.achievements {
+  padding: 20px 22px 16px;
+}
+.roadmap-card {
+  margin-bottom: 18px;
+}
+.achievements {
+  margin-top: 18px;
+}
+
+.goals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.goal-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+
+.goal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.goal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  flex: 1 1 auto;
+  word-break: break-word;
+}
+.goal-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--gc);
+  vertical-align: 2px;
+}
+.goal-state {
+  flex: none;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--pp-hollow);
+  color: var(--pp-muted);
+  &.st-active {
+    background: var(--pp-amber-tint);
+    color: var(--pp-amber-text);
+  }
+  &.st-overdue {
+    background: var(--pp-level-critical-tint);
+    color: var(--pp-level-critical-text);
+  }
+}
+.goal-menu-btn {
+  flex: 0 0 auto;
+  margin: -6px -8px 0 0;
+  color: var(--pp-faint);
+  mat-icon {
+    font-size: 18px;
+    height: 18px;
+    width: 18px;
+  }
+}
+
+.goal-description {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--pp-muted);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.goal-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.goal-track {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--pp-hollow);
+  overflow: hidden;
+}
+.goal-fill {
+  display: block;
+  height: 100%;
+  background: var(--gc);
+  border-radius: 4px;
+}
+.goal-percent {
+  width: 40px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--pp-text-soft);
+}
+
+.goal-foot {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pp-faint);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--pp-border-dash);
+  .late {
+    color: var(--pp-level-critical-text);
+  }
+}
+
+/* achievements */
+.ach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ach-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--pp-border-row);
+}
+.ach-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gc);
+  /* fixed dark glyph: the dot colours are mid-tone in both themes */
+  color: #14110c;
+  font-weight: 700;
+  font-size: 12px;
+}
+.ach-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ach-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  word-break: break-word;
+}
+.ach-meta {
+  margin-top: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--pp-faint);
+}
+.ach-empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--pp-faint);
+}
+
+@media (max-width: 760px) {
+  .goals-grid {
+    grid-template-columns: 1fr;
+  }
+}

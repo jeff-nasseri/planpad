@@ -1,0 +1,104 @@
+.burnout-card {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-left: 3px solid var(--pp-border-dash);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.burnout-card.clr-red {
+  border-left-color: var(--pp-level-critical);
+}
+.burnout-card.clr-orange {
+  border-left-color: var(--pp-level-medium);
+}
+.burnout-card.clr-green {
+  border-left-color: var(--pp-level-low);
+}
+
+.bc-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bc-date {
+  font-family: var(--pp-mono);
+  font-size: 12px;
+  color: var(--pp-muted);
+}
+.bc-level {
+  font-family: var(--pp-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-text);
+}
+
+.bc-bar {
+  height: 8px;
+}
+.burnout-card.clr-red .pp-progress > span {
+  background: var(--pp-level-critical);
+  box-shadow: none;
+}
+.burnout-card.clr-orange .pp-progress > span {
+  background: var(--pp-level-medium);
+  box-shadow: none;
+}
+.burnout-card.clr-green .pp-progress > span {
+  background: var(--pp-level-low);
+  box-shadow: none;
+}
+
+.bc-desc {
+  color: var(--pp-text-soft);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.bc-reason {
+  background: var(--pp-amber-wash);
+  border-left: 3px solid var(--pp-amber);
+  border-radius: 0 10px 10px 0;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  color: var(--pp-text-soft);
+}
+.bc-reason-label {
+  font-family: var(--pp-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pp-amber-text);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.bc-factors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bc-factor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--pp-muted);
+  background: var(--pp-hollow);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.bf-ic {
+  font-size: 15px;
+  color: var(--pp-amber-text);
+}
+
+.burnout-card .mat-mdc-icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  flex: none;
+}

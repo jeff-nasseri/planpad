@@ -1,0 +1,53 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Fun</h1>
+      <p class="pp-page-subtitle">Log the moments you enjoyed and how good they felt.</p>
+    </div>
+    <button class="pp-btn" type="button" (click)="newEntry()">
+      <mat-icon>add</mat-icon> New entry
+    </button>
+  </div>
+
+  @if (loading() && !items().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (items().length) {
+    <div class="pp-cards">
+      @for (e of items(); track e.id) {
+        <div class="fun-card">
+          <div class="fc-top">
+            <span class="fc-date">{{ e.date }}</span>
+            <span class="pp-spacer"></span>
+            <span class="fc-level">{{ e.level }}/10</span>
+            <button mat-icon-button matTooltip="Edit" (click)="edit(e)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" matTooltip="Delete" (click)="remove(e)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+
+          <div class="pp-progress fc-bar"><span [style.width.%]="levelPct(e)"></span></div>
+
+          @if (e.description) {
+            <p class="fc-desc">{{ e.description }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (hasMore()) {
+      <div class="pp-loadmore">
+        <button class="pp-btn secondary" type="button" (click)="loadMore()" [disabled]="loadingMore()">
+          <mat-icon>expand_more</mat-icon> {{ loadingMore() ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    }
+  } @else if (!loading()) {
+    <div class="pp-empty">
+      <mat-icon>celebration</mat-icon>
+      <p>No fun entries yet. Log something you enjoyed.</p>
+    </div>
+  }
+</div>

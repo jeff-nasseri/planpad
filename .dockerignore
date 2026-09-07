@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.angular
+**/data
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.log
+.git
+.gitignore
+.env
+e2e
+**/coverage
+**/test-results
+**/playwright-report
+README.md

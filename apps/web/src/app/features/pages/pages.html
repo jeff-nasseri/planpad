@@ -1,0 +1,200 @@
+<div class="pp-page pages-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Pages</h1>
+      <p class="pp-page-subtitle">Nested markdown pages for notes, references and docs.</p>
+    </div>
+    <div class="pp-row">
+      <button
+        type="button"
+        class="pp-btn secondary"
+        (click)="zipPicker.click()"
+        [disabled]="importing()"
+        matTooltip="Import a Trilium (.zip) export, keeping its hierarchy"
+      >
+        <mat-icon>upload_file</mat-icon> {{ importing() ? 'Importing…' : 'Import .zip' }}
+      </button>
+      <button type="button" class="pp-btn" (click)="newPage()">
+        <mat-icon>add</mat-icon> New page
+      </button>
+      <input
+        #zipPicker
+        type="file"
+        accept=".zip,application/zip,application/x-zip-compressed"
+        hidden
+        (change)="onImportZip($event)"
+      />
+    </div>
+  </div>
+
+  <div class="pages-layout">
+    <!-- LEFT: tree -->
+    <div class="pp-card pages-tree-pane">
+      @if (hasPages()) {
+        <div class="pp-search tree-search">
+          <mat-icon>search</mat-icon>
+          <input
+            class="pp-input"
+            type="search"
+            placeholder="Search pages…"
+            aria-label="Search pages"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+          />
+        </div>
+      }
+
+      @if (treeLoading() && !hasPages()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (hasPages()) {
+        @if (searching()) {
+          @if (searchResults().length) {
+            <div class="pages-tree search-results">
+              @for (node of searchResults(); track node.id) {
+                <a
+                  class="search-row"
+                  [routerLink]="['/pages', node.id]"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                >
+                  <mat-icon class="search-icon">description</mat-icon>
+                  <span class="search-title">{{ node.title || 'Untitled' }}</span>
+                </a>
+              }
+            </div>
+          } @else {
+            <div class="pp-empty tree-empty search-empty">
+              <mat-icon>search_off</mat-icon>
+              <p>No pages match “{{ query().trim() }}”.</p>
+            </div>
+          }
+        } @else {
+          <div
+            class="root-drop"
+            [class.drop-target]="rootHovering()"
+            (dragover)="onRootDragOver($event)"
+            (dragleave)="onRootDragLeave()"
+            (drop)="onRootDrop($event)"
+          >
+            <mat-icon>vertical_align_top</mat-icon>
+            <span>Drop here to move to top level</span>
+          </div>
+          <div class="pages-tree">
+            @for (node of tree(); track node.id) {
+              <app-page-tree-node
+                [node]="node"
+                (addSubpage)="addSubpage($event)"
+                (deletePage)="deletePage($event)"
+                (reparent)="reparent($event.dragId, $event.targetId)"
+              />
+            }
+          </div>
+        }
+      } @else if (!treeLoading()) {
+        <div class="pp-empty tree-empty">
+          <mat-icon>description</mat-icon>
+          <p>No pages yet.</p>
+          <button type="button" class="pp-btn ghost" (click)="newPage()">
+            <mat-icon>add</mat-icon> Create your first page
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- RIGHT: editor -->
+    <div class="pp-card pages-editor-pane">
+      @if (pageLoading() && !page()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (selectedId() != null && page()) {
+        <div class="editor-head">
+          <input
+            class="pp-input title-input"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event)"
+            placeholder="Untitled"
+            aria-label="Page title"
+          />
+          <button
+            type="button"
+            class="pp-btn secondary sticky-btn"
+            (click)="openAsSticky()"
+            matTooltip="Open this page as a sticky note that follows you around the dashboard"
+          >
+            <mat-icon>push_pin</mat-icon> Sticky
+          </button>
+          <button
+            type="button"
+            class="pp-btn save-btn"
+            (click)="save()"
+            [disabled]="saving()"
+          >
+            <mat-icon>save</mat-icon> Save
+          </button>
+        </div>
+
+        @if (folderOverview(); as ov) {
+          <div class="folder-overview">
+            <div class="fo-head">
+              <span class="ic"><mat-icon>folder_open</mat-icon></span>
+              <span>Folder overview</span>
+            </div>
+            <div class="fo-stats">
+              <div class="fo-stat">
+                <span class="fo-num">{{ ov.directChildren }}</span>
+                <span class="fo-lbl">Direct items</span>
+              </div>
+              <div class="fo-stat">
+                <span class="fo-num amber">{{ ov.directFolders }}</span>
+                <span class="fo-lbl">Sub-folders</span>
+              </div>
+              <div class="fo-stat">
+                <span class="fo-num">{{ ov.directPages }}</span>
+                <span class="fo-lbl">Pages</span>
+              </div>
+              <div class="fo-stat">
+                <span class="fo-num">{{ ov.totalDescendants }}</span>
+                <span class="fo-lbl">All descendants</span>
+              </div>
+              <div class="fo-stat">
+                <span class="fo-num sage">{{ ov.words | number }}</span>
+                <span class="fo-lbl">Words</span>
+              </div>
+            </div>
+
+            <div class="fo-contents-label">Contents</div>
+            <div class="fo-contents">
+              @for (child of ov.children; track child.id) {
+                <a class="fo-child" [routerLink]="['/pages', child.id]">
+                  <mat-icon class="fo-child-icon">{{
+                    child.children.length ? 'folder' : 'description'
+                  }}</mat-icon>
+                  <span class="fo-child-title">{{ child.title || 'Untitled' }}</span>
+                  <span class="fo-child-meta">{{
+                    child.children.length
+                      ? child.children.length + (child.children.length === 1 ? ' item' : ' items')
+                      : 'page'
+                  }}</span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+        <app-markdown-editor
+          [value]="content()"
+          (valueChange)="content.set($event)"
+          [rows]="18"
+        />
+      } @else if (selectedId() == null) {
+        <div class="pp-empty editor-empty">
+          <mat-icon>menu_book</mat-icon>
+          <p>Select or create a page.</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

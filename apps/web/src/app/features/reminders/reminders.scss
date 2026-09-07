@@ -1,0 +1,94 @@
+.rem-section {
+  margin-bottom: 26px;
+}
+.rem-section .pp-eyebrow {
+  margin-bottom: 12px;
+}
+
+.reminder-card {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-left: 3px solid var(--pp-border-dash);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reminder-card.lvl-critical {
+  border-left-color: var(--pp-level-critical);
+}
+.reminder-card.lvl-medium {
+  border-left-color: var(--pp-level-medium);
+}
+.reminder-card.lvl-low {
+  border-left-color: var(--pp-level-low);
+}
+.reminder-card.done {
+  opacity: 0.82;
+}
+
+.rc-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lvl-chip {
+  font-family: var(--pp-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.lvl-chip.lvl-critical {
+  background: var(--pp-level-critical-tint);
+  color: var(--pp-level-critical-text);
+}
+.lvl-chip.lvl-medium {
+  background: var(--pp-amber-tint);
+  color: var(--pp-amber-text);
+}
+.lvl-chip.lvl-low {
+  background: var(--pp-sage-tint);
+  color: var(--pp-sage-text);
+}
+.lvl-chip.lvl-done {
+  background: var(--pp-hollow);
+  color: var(--pp-muted);
+}
+
+.rc-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--pp-text);
+}
+.rc-title.done {
+  text-decoration: line-through;
+  color: var(--pp-muted);
+}
+
+.rc-desc {
+  color: var(--pp-muted);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.rc-done {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.rc-done mat-icon {
+  font-size: 17px;
+  height: 17px;
+  width: 17px;
+}
+
+.reminder-card .mat-mdc-icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  flex: none;
+}

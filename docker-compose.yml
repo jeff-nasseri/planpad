@@ -1,0 +1,32 @@
+services:
+  planpad:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: planpad:latest
+    container_name: planpad
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_PATH: /app/data/planpad.sqlite
+      WEB_DIR: /app/public
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      DEFAULT_USERNAME: ${DEFAULT_USERNAME:-admin}
+      DEFAULT_PASSWORD: ${DEFAULT_PASSWORD:-admin}
+      TOTP_ISSUER: ${TOTP_ISSUER:-PlanPad}
+      DATE_OF_BIRTH: ${DATE_OF_BIRTH:-1990-01-01}
+    volumes:
+      - planpad-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  planpad-data:

@@ -1,0 +1,45 @@
+.fun-card {
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-left: 3px solid var(--pp-sage);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fc-date {
+  font-family: var(--pp-mono);
+  font-size: 12px;
+  color: var(--pp-muted);
+}
+.fc-level {
+  font-family: var(--pp-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-sage-text);
+}
+
+.fc-bar {
+  height: 8px;
+}
+
+.fc-desc {
+  color: var(--pp-text-soft);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.fun-card .mat-mdc-icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  flex: none;
+}

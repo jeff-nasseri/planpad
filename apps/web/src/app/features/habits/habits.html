@@ -1,0 +1,190 @@
+<div class="pp-page habits">
+  <div class="pp-page-header">
+    <div>
+      <h1>Habits</h1>
+      <p class="pp-page-subtitle">
+        Build habits by checking them off daily. Each table tracks one month, week by week.
+      </p>
+    </div>
+  </div>
+
+  <!-- Create a new habit table -->
+  <form class="create-row" (ngSubmit)="addTable()">
+    <input
+      class="pp-input"
+      name="newName"
+      [ngModel]="newName()"
+      (ngModelChange)="newName.set($event)"
+      placeholder="New habit table name (e.g. August habits)"
+    />
+    <input
+      class="pp-input month-input mono"
+      type="month"
+      name="newMonth"
+      [ngModel]="newMonth()"
+      (ngModelChange)="newMonth.set($event)"
+      aria-label="Month this table tracks"
+    />
+    <button class="pp-btn" type="submit">
+      <mat-icon>add</mat-icon> Add table
+    </button>
+  </form>
+  <p class="create-hint mono">
+    Name the table, pick its month (pre-filled with this one), and Add. The weekly grids are
+    generated from the month.
+  </p>
+
+  @if (loading() && !tables().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && !tables().length) {
+    <div class="pp-empty">
+      <mat-icon>fact_check</mat-icon>
+      <p>No habit tables yet. Create one above and assign it to a month.</p>
+    </div>
+  }
+
+  @for (table of tables(); track table.id) {
+    <div class="pp-card habit-card" [class.highlight]="highlightId() === table.id">
+      <div class="table-head">
+        <input
+          class="table-name"
+          [ngModel]="table.name"
+          (ngModelChange)="setTableName(table, $event)"
+          (blur)="persistTableName(table)"
+          aria-label="Habit table name"
+        />
+        <span class="pp-spacer"></span>
+        <input
+          class="pp-input month-input mono"
+          type="month"
+          [ngModel]="monthValue(table)"
+          (ngModelChange)="onMonthChange(table, $event)"
+          [attr.aria-label]="'Month for ' + table.name"
+          matTooltip="The month this table tracks"
+        />
+        <button mat-icon-button color="warn" matTooltip="Delete table" (click)="deleteTable(table)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+      <div class="month-line mono">{{ monthLabel(table) }}</div>
+
+      <!-- Habit items admin -->
+      <div class="items-admin">
+        <form class="item-add" (ngSubmit)="addItem(table)">
+          <input
+            class="pp-input"
+            [name]="'newItem' + table.id"
+            [ngModel]="itemDraft(table)"
+            (ngModelChange)="setItemDraft(table, $event)"
+            placeholder="New habit (e.g. Read 20 pages)"
+          />
+          <button class="pp-btn ghost" type="submit" [disabled]="!itemDraft(table).trim()">
+            <mat-icon>add</mat-icon> Add habit
+          </button>
+        </form>
+      </div>
+
+      @if (detailOf(table); as d) {
+        @if (!d.items.length) {
+          <p class="no-items">No habits yet — add the first one above.</p>
+        } @else if (!d.weeks.length) {
+          <p class="no-items">
+            Assign this table to a month to generate its weekly tables.
+          </p>
+          <div class="habit-plain-list">
+            @for (item of d.items; track item.id) {
+              <div class="habit-plain-row">
+                <span class="habit-title">{{ item.title }}</span>
+                <button
+                  type="button"
+                  class="cell-del"
+                  (click)="deleteItem(table, item)"
+                  matTooltip="Delete habit"
+                  aria-label="Delete habit"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          @for (week of d.weeks; track week.index) {
+            <div class="week-block">
+              <div class="week-head mono">
+                <span>{{ weekLabel(week) }}</span>
+                <span class="week-sum">{{ weekSummary(d, week) }}</span>
+              </div>
+              <div class="grid-scroll">
+                <table class="habit-grid">
+                  <thead>
+                    <tr>
+                      <th class="col-habit">HABIT</th>
+                      @for (day of week.days; track day.date; let i = $index) {
+                        <th
+                          class="col-day mono"
+                          [class.weekend]="isWeekendIndex(i)"
+                          [class.outside]="!day.inMonth"
+                          [class.today]="isToday(day.date)"
+                        >
+                          <span class="dow">{{ ['MON','TUE','WED','THU','FRI','SAT','SUN'][i] }}</span>
+                          <span class="dom">{{ dayNumber(day.date) }}</span>
+                        </th>
+                      }
+                      <th class="col-del"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of d.items; track item.id) {
+                      <tr>
+                        <td class="col-habit habit-title">{{ item.title }}</td>
+                        @for (day of week.days; track day.date; let i = $index) {
+                          <td
+                            class="col-day"
+                            [class.weekend]="isWeekendIndex(i)"
+                            [class.outside]="!day.inMonth"
+                          >
+                            @if (day.inMonth) {
+                              <button
+                                type="button"
+                                class="hb-cb"
+                                [class.checked]="isChecked(d, item, day.date)"
+                                (click)="toggleCheck(table, item, day.date)"
+                                [attr.aria-pressed]="isChecked(d, item, day.date)"
+                                [attr.aria-label]="item.title + ' on ' + day.date"
+                              >
+                                @if (isChecked(d, item, day.date)) {
+                                  <mat-icon>check</mat-icon>
+                                }
+                              </button>
+                            }
+                          </td>
+                        }
+                        <td class="col-del">
+                          @if (week.index === 1) {
+                            <button
+                              type="button"
+                              class="cell-del"
+                              (click)="deleteItem(table, item)"
+                              matTooltip="Delete habit"
+                              aria-label="Delete habit"
+                            >
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
+      } @else {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    </div>
+  }
+</div>

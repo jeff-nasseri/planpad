@@ -1,0 +1,79 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit burnout entry' : 'New burnout entry' }}</h2>
+<mat-dialog-content>
+  <label class="pp-label">Date</label>
+  <input
+    class="pp-input"
+    type="date"
+    [ngModel]="date()"
+    (ngModelChange)="date.set($event)"
+    cdkFocusInitial
+  />
+
+  <label class="pp-label field-gap">Level (0 = low · 10 = high)</label>
+  <div class="level-row">
+    <input
+      class="pp-range"
+      type="range"
+      min="0"
+      max="10"
+      step="1"
+      [style.background]="rangeFill()"
+      [ngModel]="level()"
+      (ngModelChange)="setLevel($event)"
+    />
+    <span class="level-val">{{ level() }}/10</span>
+  </div>
+
+  <label class="pp-label field-gap">Colour</label>
+  <div class="swatches">
+    @for (c of colors; track c) {
+      <button
+        type="button"
+        class="swatch"
+        [class]="c"
+        [class.on]="color() === c"
+        [attr.aria-label]="c"
+        (click)="color.set(c)"
+      ></button>
+    }
+  </div>
+
+  <label class="pp-label field-gap">Description</label>
+  <textarea
+    class="pp-textarea"
+    rows="2"
+    [ngModel]="description()"
+    (ngModelChange)="description.set($event)"
+    placeholder="How it felt"
+  ></textarea>
+
+  <label class="pp-label field-gap">Reason</label>
+  <textarea
+    class="pp-textarea"
+    rows="2"
+    [ngModel]="reason()"
+    (ngModelChange)="reason.set($event)"
+    placeholder="What triggered it"
+  ></textarea>
+
+  <label class="pp-label field-gap">Factors</label>
+  <div class="factor-grid">
+    @for (f of factors; track f.key) {
+      <button
+        type="button"
+        class="factor-tile"
+        [class.on]="isFactor(f.key)"
+        (click)="toggleFactor(f.key)"
+      >
+        <app-burnout-factor-icon class="factor-icon" [factor]="f.key" />
+        <span class="factor-label">{{ f.label }}</span>
+      </button>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Add' }}
+  </button>
+</mat-dialog-actions>

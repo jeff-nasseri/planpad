@@ -1,0 +1,156 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Timeline</h1>
+      <p class="pp-page-subtitle">Your weeks grouped by year and month.</p>
+    </div>
+  </div>
+
+  <!-- Generate weeks -->
+  <div class="pp-hero generate-card">
+    <div class="card-head">
+      <span class="ic amber"><mat-icon>auto_awesome</mat-icon></span>
+      <span class="card-title">Generate weeks</span>
+    </div>
+    <p class="generate-sub">
+      Pick a date range and PlanPad creates a week (Monday → Sunday) for every week it
+      covers. Safe to run repeatedly — existing weeks are kept, only missing ones are added.
+    </p>
+    <div class="generate-row">
+      <input
+        type="date"
+        class="pp-input date-input"
+        aria-label="Start date"
+        [ngModel]="startDate()"
+        (ngModelChange)="startDate.set($event)"
+      />
+      <span class="arrow">→</span>
+      <input
+        type="date"
+        class="pp-input date-input"
+        aria-label="End date"
+        [ngModel]="endDate()"
+        (ngModelChange)="endDate.set($event)"
+      />
+      <button class="pp-btn" (click)="generate()" [disabled]="generating()">
+        <mat-icon>add</mat-icon> Generate
+      </button>
+    </div>
+  </div>
+
+  @if (loading() && !timeline()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (generating()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (timeline()) {
+    @if (hasWeeks()) {
+      <mat-accordion class="year-accordion" multi>
+        @for (year of timeline()!.years; track year.year) {
+          <mat-expansion-panel class="year-panel">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <span class="year-num mono">{{ year.year }}</span>
+              </mat-panel-title>
+              <mat-panel-description>
+                <div class="pp-progress year-bar">
+                  <span [style.width.%]="pctNum(year.completionRate)"></span>
+                </div>
+                <span class="rate-pct mono">{{ pct(year.completionRate) }}</span>
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <mat-accordion class="month-accordion" multi>
+              @for (month of year.months; track month.month) {
+                <mat-expansion-panel class="month-panel">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>
+                      <span class="month-name">{{ monthNames[month.month - 1] }}</span>
+                    </mat-panel-title>
+                    <mat-panel-description>
+                      <div class="pp-progress month-bar">
+                        <span [style.width.%]="pctNum(month.completionRate)"></span>
+                      </div>
+                      <span class="rate-pct mono">{{ pct(month.completionRate) }}</span>
+                      <a
+                        class="month-costs-link"
+                        [routerLink]="['/costs', year.year, month.month]"
+                        (click)="$event.stopPropagation()"
+                        matTooltip="Month costs"
+                        aria-label="Month costs"
+                      >
+                        <mat-icon>payments</mat-icon>
+                      </a>
+                      <a
+                        class="month-costs-link"
+                        routerLink="/habits"
+                        [queryParams]="{ y: year.year, m: month.month }"
+                        (click)="$event.stopPropagation()"
+                        matTooltip="Month habits"
+                        aria-label="Month habits"
+                      >
+                        <mat-icon>fact_check</mat-icon>
+                      </a>
+                    </mat-panel-description>
+                  </mat-expansion-panel-header>
+
+                  @for (week of month.weeks; track week.id) {
+                    <div class="week-row">
+                      <div class="week-main">
+                        <a class="week-title" [routerLink]="['/weeks', week.id]">
+                          <span class="week-label">Week {{ week.weekOfMonth }}</span>
+                          <span class="week-dates mono">
+                            {{ fmtDate(week.startDate) }} → {{ fmtDate(week.endDate) }}
+                          </span>
+                        </a>
+                        <span class="pp-chip" [class.todo]="!week.routineName">
+                          {{ week.routineName ?? 'No routine' }}
+                        </span>
+                      </div>
+
+                      <div class="week-progress">
+                        <div class="pp-progress">
+                          <span [style.width.%]="pctNum(week.report.completionRate)"></span>
+                        </div>
+                        <span class="week-pct mono">{{ pct(week.report.completionRate) }}</span>
+                      </div>
+
+                      <div class="week-actions">
+                        <a
+                          class="week-open"
+                          [routerLink]="['/weeks', week.id]"
+                          matTooltip="Open week"
+                          aria-label="Open week"
+                        >
+                          <mat-icon>open_in_new</mat-icon>
+                        </a>
+                        <button
+                          class="week-delete"
+                          (click)="
+                            deleteWeek(week.id, 'Week ' + week.weekOfMonth + ' (' + week.startDate + ')')
+                          "
+                          matTooltip="Delete week"
+                          aria-label="Delete week"
+                        >
+                          <mat-icon>delete</mat-icon>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </mat-expansion-panel>
+              }
+            </mat-accordion>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+    } @else {
+      <div class="pp-empty">
+        <mat-icon>view_timeline</mat-icon>
+        <p>No weeks yet. Use “Generate weeks” above to build your timeline.</p>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,119 @@
+<div class="shell">
+  <aside class="sidebar" [class.open]="open()">
+    <div class="brand">
+      <div class="brand-logo"><mat-icon>event_note</mat-icon></div>
+      <div class="brand-text">
+        <div class="brand-name">PlanPad</div>
+        <div class="brand-tag">Plan · Reflect · Repeat</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      @for (entry of navEntries(); track entry.kind === 'item' ? entry.item.link : entry.category.id) {
+        @if (entry.kind === 'item') {
+          <a
+            class="nav-item"
+            [routerLink]="entry.item.link"
+            routerLinkActive="active"
+            (click)="closeMobile()"
+          >
+            <mat-icon>{{ entry.item.icon }}</mat-icon>
+            <span>{{ entry.item.label }}</span>
+            @if (entry.item.link === '/reminders' && reminderLevel()) {
+              <span class="pulse-dot" [class]="'level-' + reminderLevel()" aria-hidden="true"></span>
+            }
+          </a>
+        } @else {
+          <div class="nav-category">
+            <button
+              type="button"
+              class="nav-cat-head"
+              (click)="toggleCategory(entry.category.id)"
+              [attr.aria-expanded]="!entry.category.collapsed"
+            >
+              <mat-icon class="nav-cat-chevron">{{
+                entry.category.collapsed ? 'chevron_right' : 'expand_more'
+              }}</mat-icon>
+              <span class="nav-cat-label">{{ entry.category.label }}</span>
+            </button>
+            @if (!entry.category.collapsed) {
+              <div class="nav-cat-items">
+                @for (item of entry.items; track item.link) {
+                  <a
+                    class="nav-item nested"
+                    [routerLink]="item.link"
+                    routerLinkActive="active"
+                    (click)="closeMobile()"
+                  >
+                    <mat-icon>{{ item.icon }}</mat-icon>
+                    <span>{{ item.label }}</span>
+                    @if (item.link === '/reminders' && reminderLevel()) {
+                      <span class="pulse-dot" [class]="'level-' + reminderLevel()" aria-hidden="true"></span>
+                    }
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </nav>
+
+    <div class="user-card">
+      @if (user()?.profilePicture) {
+        <img class="avatar" [src]="user()!.profilePicture" alt="" />
+      } @else {
+        <div class="avatar">{{ initial() }}</div>
+      }
+      <div class="user-meta">
+        <div class="user-name">{{ user()?.username ?? 'admin' }}</div>
+        <div class="user-sub">Local account</div>
+      </div>
+      <button class="icon-btn" (click)="logout()" aria-label="Log out" matTooltip="Log out">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
+  </aside>
+
+  <div class="scrim" (click)="open.set(false)"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="hamburger" (click)="toggle()" aria-label="Toggle menu">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <div class="crumb">PlanPad / {{ currentLabel() }}</div>
+      <div class="topbar-right">
+        <button
+          class="icon-btn"
+          [class.sticky-on]="sticky.open()"
+          (click)="sticky.toggle()"
+          [matTooltip]="sticky.open() ? 'Close sticky note' : 'Open sticky note'"
+          [attr.aria-label]="sticky.open() ? 'Close sticky note' : 'Open sticky note'"
+        >
+          <mat-icon>push_pin</mat-icon>
+        </button>
+        <button
+          class="icon-btn theme-toggle"
+          (click)="toggleTheme()"
+          [matTooltip]="theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [attr.aria-label]="theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        >
+          <mat-icon>{{ theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+        <div class="clock"><span class="time">{{ clock() }}</span> · {{ dateLabel() }}</div>
+        @if (user()?.profilePicture) {
+          <img class="avatar sm" [src]="user()!.profilePicture" alt="" />
+        } @else {
+          <div class="avatar sm">{{ initial() }}</div>
+        }
+      </div>
+    </header>
+
+    <div class="content" [style.padding-right.px]="sticky.dockWidth() || null">
+      <router-outlet />
+    </div>
+  </main>
+
+  <app-sticky-note />
+</div>

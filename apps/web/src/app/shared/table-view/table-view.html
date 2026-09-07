@@ -1,0 +1,204 @@
+<div class="tv pp-card">
+  <div class="tv-head">
+    <button
+      type="button"
+      class="tv-chevron"
+      (click)="toggleCollapsed()"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-label]="collapsed() ? 'Expand table' : 'Collapse table'"
+    >
+      <mat-icon>{{ collapsed() ? 'chevron_right' : 'expand_more' }}</mat-icon>
+    </button>
+    <input
+      class="tv-title"
+      [ngModel]="table().title"
+      (ngModelChange)="setTitle($event)"
+      placeholder="Untitled table"
+      aria-label="Table title"
+    />
+    <div class="tv-head-actions">
+      <button type="button" class="pp-btn ghost sm" (click)="addColumn()" matTooltip="Add a column">
+        <mat-icon>view_column</mat-icon> Column
+      </button>
+      <button type="button" class="pp-btn ghost sm" (click)="addRow()" matTooltip="Add a row">
+        <mat-icon>add</mat-icon> Row
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="clone.emit()"
+        matTooltip="Clone this table"
+        aria-label="Clone table"
+      >
+        <mat-icon>content_copy</mat-icon>
+      </button>
+      <button
+        type="button"
+        class="icon-btn danger"
+        (click)="remove.emit()"
+        matTooltip="Delete this table"
+        aria-label="Delete table"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (!collapsed()) {
+  @if (table().columns.length) {
+    <div class="tv-scroll">
+      <table class="tv-table">
+        <thead>
+          <tr>
+            @for (col of table().columns; track col.id) {
+              <th>
+                <div class="tv-col">
+                  <input
+                    class="tv-col-name"
+                    [ngModel]="col.name"
+                    (ngModelChange)="renameColumn(col.id, $event)"
+                    placeholder="Column"
+                    aria-label="Column name"
+                  />
+                  <button
+                    type="button"
+                    class="tv-col-menu"
+                    [matMenuTriggerFor]="colMenu"
+                    aria-label="Column actions"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #colMenu="matMenu">
+                    <button mat-menu-item (click)="moveColumn(col.id, -1)">
+                      <mat-icon>chevron_left</mat-icon><span>Move left</span>
+                    </button>
+                    <button mat-menu-item (click)="moveColumn(col.id, 1)">
+                      <mat-icon>chevron_right</mat-icon><span>Move right</span>
+                    </button>
+                    <button mat-menu-item (click)="removeColumn(col.id)">
+                      <mat-icon>delete</mat-icon><span>Delete column</span>
+                    </button>
+                  </mat-menu>
+                </div>
+              </th>
+            }
+            <th class="tv-actions-head" aria-label="Row actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table().rows; track row.id) {
+            <tr
+              class="tv-row"
+              [class]="row.color ? 'tv-row row-' + row.color : 'tv-row'"
+              (contextmenu)="onRowContext($event, row)"
+            >
+              @for (col of table().columns; track col.id) {
+                <td class="tv-cell" (click)="startEdit(row, col.id)">
+                  @if (isEditing(row.id, col.id)) {
+                    <textarea
+                      appAutofocus
+                      class="tv-cell-input"
+                      [ngModel]="draft()"
+                      (ngModelChange)="draft.set($event)"
+                      (blur)="commitEdit()"
+                      (keydown.escape)="cancelEdit()"
+                      (click)="$event.stopPropagation()"
+                      placeholder="Markdown…"
+                    ></textarea>
+                  } @else if (cellValue(row, col.id).trim()) {
+                    <app-markdown class="tv-cell-md" [value]="cellValue(row, col.id)" />
+                  } @else {
+                    <span class="tv-cell-empty" aria-hidden="true">+</span>
+                  }
+                </td>
+              }
+              <td class="tv-actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="moveRow(row.id, -1)"
+                  matTooltip="Move up"
+                  aria-label="Move row up"
+                >
+                  <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="moveRow(row.id, 1)"
+                  matTooltip="Move down"
+                  aria-label="Move row down"
+                >
+                  <mat-icon>arrow_downward</mat-icon>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn danger"
+                  (click)="removeRow(row.id)"
+                  matTooltip="Delete row"
+                  aria-label="Delete row"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (!table().rows.length) {
+      <div class="tv-empty-rows">
+        <button type="button" class="pp-btn ghost" (click)="addRow()">
+          <mat-icon>add</mat-icon> Add the first row
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="tv-empty">
+      <mat-icon>table_chart</mat-icon>
+      <p>No columns yet — add one to start building this table.</p>
+      <button type="button" class="pp-btn" (click)="addColumn()">
+        <mat-icon>view_column</mat-icon> Add a column
+      </button>
+    </div>
+  }
+  }
+
+  <!-- Invisible anchor moved to the cursor; the row context menu attaches here. -->
+  <div
+    class="tv-ctx-anchor"
+    #ctxAnchorEl
+    #ctxTrigger="matMenuTrigger"
+    [matMenuTriggerFor]="rowCtxMenu"
+    aria-hidden="true"
+  ></div>
+  <mat-menu #rowCtxMenu="matMenu" (closed)="ctxRow.set(null)">
+    <div class="tv-ctx-colors" role="group" aria-label="Row colour">
+      <button
+        type="button"
+        class="tv-swatch none"
+        [class.active]="!ctxRow()?.color"
+        (click)="setRowColor(null)"
+        matTooltip="No colour"
+        aria-label="No colour"
+      ></button>
+      @for (c of rowColors; track c) {
+        <button
+          type="button"
+          class="tv-swatch"
+          [class]="'tv-swatch sw-' + c"
+          [class.active]="ctxRow()?.color === c"
+          (click)="setRowColor(c)"
+          [attr.aria-label]="'Row colour ' + c"
+        ></button>
+      }
+    </div>
+    <button mat-menu-item (click)="copyRow()">
+      <mat-icon>content_copy</mat-icon><span>Copy row</span>
+    </button>
+    <button mat-menu-item [disabled]="!clipboard()" (click)="pasteRow()">
+      <mat-icon>content_paste</mat-icon><span>Paste row below</span>
+    </button>
+  </mat-menu>
+</div>

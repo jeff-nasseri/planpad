@@ -1,0 +1,243 @@
+<div class="pp-page costs">
+  <div class="pp-page-header">
+    <div>
+      <h1>Costs</h1>
+      <p class="pp-page-subtitle">
+        Group your monthly expenses, organise them into categories, and map each month to a group.
+      </p>
+    </div>
+  </div>
+
+  @if (loading() && !groups().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <div class="costs-grid">
+    <!-- Left: cost groups -->
+    <div class="costs-main">
+      <form class="create-row" (ngSubmit)="addGroup()">
+        <input
+          class="pp-input"
+          name="newGroupName"
+          [ngModel]="newGroupName()"
+          (ngModelChange)="newGroupName.set($event)"
+          placeholder="New cost group name (e.g. Regular months)"
+        />
+        <button class="pp-btn" type="submit" [disabled]="!newGroupName().trim()">
+          <mat-icon>add</mat-icon> Add group
+        </button>
+      </form>
+
+      @if (!loading() && !groups().length) {
+        <div class="pp-empty">
+          <mat-icon>payments</mat-icon>
+          <p>No cost groups yet. Create one above — a group holds the monthly costs of a typical month.</p>
+        </div>
+      }
+
+      @for (group of groups(); track group.id) {
+        <div class="pp-card group-card">
+          <div class="group-head">
+            @if (editingGroupId() === group.id) {
+              <input
+                class="pp-input rename-input"
+                name="editingGroupName"
+                [ngModel]="editingGroupName()"
+                (ngModelChange)="editingGroupName.set($event)"
+                (keyup.enter)="saveRenameGroup(group)"
+                (keyup.escape)="cancelRenameGroup()"
+              />
+              <button
+                mat-icon-button
+                color="primary"
+                matTooltip="Save name"
+                [disabled]="!editingGroupName().trim()"
+                (click)="saveRenameGroup(group)"
+              >
+                <mat-icon>check</mat-icon>
+              </button>
+              <button mat-icon-button matTooltip="Cancel" (click)="cancelRenameGroup()">
+                <mat-icon>close</mat-icon>
+              </button>
+            } @else {
+              <h2 class="group-name">{{ group.name }}</h2>
+              <span class="pp-spacer"></span>
+              <span class="group-total mono">{{ groupTotals(group) }}</span>
+              <span class="item-count mono">{{ itemCount(group) }}</span>
+              <button mat-icon-button matTooltip="Rename" (click)="startRenameGroup(group)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" matTooltip="Delete group" (click)="deleteGroup(group)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </div>
+
+          @if (group.items?.length) {
+            <div class="cost-items">
+              @for (item of group.items; track item.id) {
+                <div class="cost-item">
+                  <div class="cost-main">
+                    <span class="cost-title">{{ item.title }}</span>
+                    @if (categoryName(item.categoryId)) {
+                      <span class="pp-chip cat">{{ categoryName(item.categoryId) }}</span>
+                    }
+                    @if (item.description) {
+                      <span class="cost-desc" [matTooltip]="item.description">{{ item.description }}</span>
+                    }
+                  </div>
+                  <span class="cost-amount mono">{{ money(item.expense, item.currency) }}</span>
+                  <button mat-icon-button matTooltip="Edit cost" (click)="editItem(group, item)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    color="warn"
+                    matTooltip="Delete cost"
+                    (click)="deleteItem(group, item)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="no-items">No costs in this group yet.</p>
+          }
+
+          <div class="group-actions">
+            <button class="pp-btn ghost" type="button" (click)="addItem(group)">
+              <mat-icon>add</mat-icon> Add cost
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Right: categories + monthly planning -->
+    <div class="costs-side">
+      <div class="pp-card cat-card">
+        <div class="card-head">
+          <span class="ic amber"><mat-icon>category</mat-icon></span>
+          <span class="card-title">Categories</span>
+        </div>
+        <form class="cat-create" (ngSubmit)="addCategory()">
+          <input
+            class="pp-input"
+            name="newCategoryName"
+            [ngModel]="newCategoryName()"
+            (ngModelChange)="newCategoryName.set($event)"
+            placeholder="New category"
+          />
+          <button class="pp-btn ghost" type="submit" [disabled]="!newCategoryName().trim()">
+            <mat-icon>add</mat-icon>
+          </button>
+        </form>
+
+        @for (node of categoryTree(); track node.category.id) {
+          <div class="cat-row top">
+            <input
+              class="cat-name"
+              [ngModel]="node.category.name"
+              (ngModelChange)="setCategoryName(node.category, $event)"
+              (blur)="persistCategoryName(node.category)"
+              aria-label="Category name"
+            />
+            <button
+              type="button"
+              class="cat-icon-btn"
+              matTooltip="Add subcategory"
+              (click)="addCategory(node.category.id)"
+            >
+              <mat-icon>subdirectory_arrow_right</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="cat-icon-btn danger"
+              matTooltip="Delete category"
+              (click)="deleteCategory(node.category)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+          @for (child of node.children; track child.id) {
+            <div class="cat-row sub">
+              <input
+                class="cat-name"
+                [ngModel]="child.name"
+                (ngModelChange)="setCategoryName(child, $event)"
+                (blur)="persistCategoryName(child)"
+                aria-label="Subcategory name"
+              />
+              <button
+                type="button"
+                class="cat-icon-btn danger"
+                matTooltip="Delete subcategory"
+                (click)="deleteCategory(child)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          }
+        }
+        @if (!categoryTree().length) {
+          <p class="no-items">No categories yet — the cost report groups by category.</p>
+        }
+      </div>
+
+      <div class="pp-card plan-card">
+        <div class="card-head">
+          <span class="ic sage"><mat-icon>event_repeat</mat-icon></span>
+          <span class="card-title">Monthly planning</span>
+          <span class="pp-spacer"></span>
+          <div class="year-nav">
+            <button mat-icon-button aria-label="Previous year" (click)="changeYear(-1)">
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <span class="year mono">{{ planYear() }}</span>
+            <button mat-icon-button aria-label="Next year" (click)="changeYear(1)">
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          </div>
+        </div>
+        <p class="plan-sub mono">Map each month to a cost group. Open a month for extras &amp; the report.</p>
+
+        @if (monthsLoading()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        @for (m of months(); track m.month) {
+          <div class="month-row" [class.current]="isCurrentMonth(m)">
+            <a class="month-name" [routerLink]="['/costs', m.year, m.month]">
+              {{ monthNames[m.month - 1] }}
+            </a>
+            <select
+              class="pp-select month-group"
+              [ngModel]="m.costGroupId != null ? '' + m.costGroupId : ''"
+              (ngModelChange)="assignGroup(m, $event)"
+              [attr.aria-label]="'Cost group for ' + monthNames[m.month - 1]"
+            >
+              <option value="">No group</option>
+              @for (g of groups(); track g.id) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
+            </select>
+            <span class="month-total mono">{{ totalsText(m.totals) }}</span>
+            @if (m.extraCount > 0) {
+              <span class="pp-chip extras" matTooltip="Extra one-off costs this month">
+                +{{ m.extraCount }}
+              </span>
+            }
+            <a
+              class="month-open"
+              [routerLink]="['/costs', m.year, m.month]"
+              matTooltip="Open month"
+              aria-label="Open month"
+            >
+              <mat-icon>open_in_new</mat-icon>
+            </a>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

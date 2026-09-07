@@ -1,0 +1,80 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Reminders</h1>
+      <p class="pp-page-subtitle">Things to keep an eye on, by severity.</p>
+    </div>
+    <button class="pp-btn" type="button" (click)="newReminder()">
+      <mat-icon>add</mat-icon> New reminder
+    </button>
+  </div>
+
+  @if (loading() && !items().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  <!-- Open (not checked) -->
+  <div class="rem-section">
+    <div class="pp-eyebrow">Open · {{ open().length }}</div>
+    @if (open().length) {
+      <div class="pp-cards">
+        @for (r of open(); track r.id) {
+          <div class="reminder-card" [class]="'lvl-' + r.level">
+            <div class="rc-top">
+              <span class="lvl-chip" [class]="'lvl-' + r.level">{{ levelLabel(r.level) }}</span>
+              <span class="pp-spacer"></span>
+              <button mat-icon-button matTooltip="Edit" (click)="edit(r)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" matTooltip="Delete" (click)="remove(r)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+            <div class="rc-title">{{ r.title }}</div>
+            @if (r.description) {
+              <p class="rc-desc">{{ r.description }}</p>
+            }
+            <button class="pp-btn secondary rc-done" type="button" (click)="toggleDone(r)">
+              <mat-icon>check_circle</mat-icon> Mark done
+            </button>
+          </div>
+        }
+      </div>
+    } @else if (!loading()) {
+      <div class="pp-empty">
+        <mat-icon>notifications_off</mat-icon>
+        <p>No open reminders — you're all caught up.</p>
+      </div>
+    }
+  </div>
+
+  <!-- Done (checked) -->
+  @if (done().length) {
+    <div class="rem-section">
+      <div class="pp-eyebrow">Done · {{ done().length }}</div>
+      <div class="pp-cards">
+        @for (r of done(); track r.id) {
+          <div class="reminder-card done">
+            <div class="rc-top">
+              <span class="lvl-chip lvl-done">Done</span>
+              <span class="pp-spacer"></span>
+              <button mat-icon-button matTooltip="Edit" (click)="edit(r)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" matTooltip="Delete" (click)="remove(r)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+            <div class="rc-title done">{{ r.title }}</div>
+            @if (r.description) {
+              <p class="rc-desc">{{ r.description }}</p>
+            }
+            <button class="pp-btn secondary rc-done" type="button" (click)="toggleDone(r)">
+              <mat-icon>undo</mat-icon> Reopen
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

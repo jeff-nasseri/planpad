@@ -1,0 +1,340 @@
+<div class="pp-page wd">
+  <div class="wd-head">
+    <a class="back-link mono" routerLink="/timeline">← Timeline</a>
+    @if (week(); as w) {
+      <h1>{{ headerTitle() }}</h1>
+      <div class="wd-range mono">{{ monoDate(w.startDate) }} → {{ monoDate(w.endDate) }}</div>
+    } @else {
+      <h1>Week</h1>
+    }
+  </div>
+
+  @if (loading() && !detail()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (detail(); as d) {
+    <div class="wd-grid">
+      <!-- Left column: routine + checklist -->
+      <div class="wd-main">
+        <div class="pp-card wd-routine">
+          <div class="card-head">
+            <span class="ic amber"><mat-icon>repeat</mat-icon></span>
+            <span class="card-title">Routine</span>
+          </div>
+          <label class="pp-label" for="wd-routine-select">Assigned routine</label>
+          <mat-form-field appearance="outline" class="wd-routine-select full-width">
+            <mat-select
+              id="wd-routine-select"
+              [ngModel]="d.week.routineTableId"
+              (ngModelChange)="onRoutineChange($event)"
+            >
+              <mat-option [value]="null">None</mat-option>
+              @for (r of routines(); track r.id) {
+                <mat-option [value]="r.id">{{ r.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="pp-card wd-checklist">
+          <div class="card-head">
+            <span class="ic amber"><mat-icon>checklist</mat-icon></span>
+            <span class="card-title">Checklist</span>
+            @if (items().length) {
+              <span class="card-meta">{{ items().length }} ITEMS</span>
+            }
+            @if (d.routine) {
+              <button
+                type="button"
+                class="wd-timeline-btn"
+                (click)="openTimeline()"
+                matTooltip="Week timeline"
+                aria-label="Open the week timeline"
+              >
+                <mat-icon>view_timeline</mat-icon>
+              </button>
+            }
+          </div>
+          @if (items().length) {
+            <div class="wd-day-groups">
+              @for (group of dayGroups(); track group.day) {
+                <div class="wd-day-group" [class.weekend]="group.weekend">
+                  <div class="wd-day-head">
+                    <button
+                      type="button"
+                      class="wd-day-chevron"
+                      (click)="toggleDayCollapsed(group.day)"
+                      [attr.aria-expanded]="!isDayCollapsed(group.day)"
+                      [attr.aria-label]="isDayCollapsed(group.day) ? 'Expand day' : 'Collapse day'"
+                    >
+                      <mat-icon>{{ isDayCollapsed(group.day) ? 'chevron_right' : 'expand_more' }}</mat-icon>
+                    </button>
+                    <span class="wd-day-name mono" [class.weekend]="group.weekend">{{ group.name }}</span>
+                    <span class="wd-day-count mono">{{ group.doneCount }}/{{ group.items.length }}</span>
+                  </div>
+                  @if (!isDayCollapsed(group.day)) {
+                  <div class="wd-items">
+                    @for (section of group.sections; track section.category?.id ?? 0) {
+                    @if (section.category; as cat) {
+                      <div class="wd-cat-head" [class]="'wd-cat-head cat-' + cat.color">
+                        <span class="wd-cat-dot"></span>
+                        <span class="wd-cat-name mono">{{ cat.name }}</span>
+                      </div>
+                    }
+                    @for (it of section.items; track it.item.id) {
+                      <div
+                        class="check-row"
+                        [class.indented]="!!section.category"
+                        [class.done]="it.status === 'done'"
+                        [class.denied]="it.status === 'denied'"
+                      >
+                        <div class="cb-group">
+                          <button
+                            type="button"
+                            class="cb done"
+                            [class.checked]="it.status === 'done'"
+                            (click)="setStatus(it, it.status === 'done' ? 'pending' : 'done')"
+                            matTooltip="I did this"
+                            [attr.aria-pressed]="it.status === 'done'"
+                            [attr.aria-label]="'Mark ' + it.item.title + ' as done'"
+                          >
+                            @if (it.status === 'done') {
+                              <mat-icon>check</mat-icon>
+                            }
+                          </button>
+                          <button
+                            type="button"
+                            class="cb deny"
+                            [class.checked]="it.status === 'denied'"
+                            (click)="setStatus(it, it.status === 'denied' ? 'pending' : 'denied')"
+                            matTooltip="I didn't do this"
+                            [attr.aria-pressed]="it.status === 'denied'"
+                            [attr.aria-label]="'Mark ' + it.item.title + ' as not done'"
+                          >
+                            @if (it.status === 'denied') {
+                              <mat-icon>close</mat-icon>
+                            }
+                          </button>
+                        </div>
+                        <span class="ci-title">{{ it.item.title }}</span>
+                        <span class="ci-time mono">{{ timeOf(it) }}</span>
+                      </div>
+                    }
+                    }
+                  </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="pp-empty">
+              <mat-icon>event_busy</mat-icon>
+              <p>No routine assigned to this week. Pick one above to build a checklist.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Right column: report -->
+      <div class="wd-side">
+        <div class="pp-card wd-report">
+          <div class="card-head">
+            <span class="ic sage"><mat-icon>insights</mat-icon></span>
+            <span class="card-title">Report</span>
+          </div>
+          @if (report(); as rep) {
+            <div class="wd-report-pct mono">
+              {{ pctValue(rep.completionRate) }}<span>%</span>
+            </div>
+            <div class="pp-progress">
+              <span [style.width.%]="pctValue(rep.completionRate)"></span>
+            </div>
+            <div class="wd-report-stats">
+              <div class="wd-stat">
+                <div class="num mono">{{ rep.totalItems }}</div>
+                <div class="lbl">TOTAL</div>
+              </div>
+              <div class="wd-stat">
+                <div class="num mono sage">{{ rep.doneItems }}</div>
+                <div class="lbl">DONE</div>
+              </div>
+            </div>
+          } @else {
+            <div class="wd-report-empty mono">No routine assigned</div>
+          }
+        </div>
+
+        <!-- Extra (non-routine) tasks pinned to a day of this week -->
+        <div class="pp-card wd-extra">
+          <div class="card-head">
+            <span class="ic amber"><mat-icon>playlist_add_check</mat-icon></span>
+            <span class="card-title">Extra tasks</span>
+            @if (todos().length) {
+              <span class="card-meta">{{ todos().length }} TASKS</span>
+            }
+          </div>
+          <div class="wd-extra-sub mono">One-off tasks for this week — not part of the routine.</div>
+
+          <div class="wd-extra-form">
+            <select
+              class="pp-select wd-extra-day"
+              [ngModel]="newTodoDay()"
+              (ngModelChange)="newTodoDay.set($event)"
+              aria-label="Day for the new task"
+            >
+              @for (o of todoDayOptions; track o.day) {
+                <option [value]="o.day">{{ o.name }}</option>
+              }
+            </select>
+            <input
+              class="pp-input wd-extra-input"
+              placeholder="New task…"
+              [ngModel]="newTodoTitle()"
+              (ngModelChange)="newTodoTitle.set($event)"
+              (keydown.enter)="addTodo()"
+              aria-label="Task title"
+            />
+            <button
+              class="pp-btn wd-extra-add"
+              type="button"
+              (click)="addTodo()"
+              [disabled]="!newTodoTitle().trim()"
+              aria-label="Add task"
+            >
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+
+          @for (g of todoGroups(); track g.day) {
+            <div class="wd-extra-day-head mono">{{ g.name }}</div>
+            @for (t of g.todos; track t.id) {
+              <div class="check-row extra" [class.done]="t.done">
+                <button
+                  type="button"
+                  class="cb done"
+                  [class.checked]="t.done"
+                  (click)="toggleTodo(t)"
+                  [attr.aria-pressed]="t.done"
+                  [attr.aria-label]="'Mark ' + t.title + ' as done'"
+                >
+                  @if (t.done) {
+                    <mat-icon>check</mat-icon>
+                  }
+                </button>
+                <span class="ci-title">{{ t.title }}</span>
+                <button
+                  type="button"
+                  class="wd-extra-del"
+                  (click)="removeTodo(t)"
+                  matTooltip="Delete task"
+                  aria-label="Delete task"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+          }
+          @if (!todos().length) {
+            <div class="wd-extra-empty mono">No extra tasks yet.</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="wd-notes">
+      <div class="wd-notes-head">
+        <div class="pp-eyebrow">Open Notes</div>
+        @if (!noteFormOpen()) {
+          <button type="button" class="pp-btn" (click)="startAddNote()">
+            <mat-icon>add</mat-icon> Add note
+          </button>
+        }
+      </div>
+
+      @if (noteFormOpen()) {
+        <div class="pp-card wd-note-form">
+          <div class="wd-note-form-row">
+            <div class="wd-note-date">
+              <label class="pp-label" for="wd-note-date">Date</label>
+              <input
+                id="wd-note-date"
+                class="pp-input mono"
+                type="date"
+                [min]="week()?.startDate"
+                [max]="week()?.endDate"
+                [ngModel]="draftDate()"
+                (ngModelChange)="draftDate.set($event)"
+              />
+            </div>
+            <div class="wd-note-title-field">
+              <label class="pp-label" for="wd-note-title">Title</label>
+              <input
+                id="wd-note-title"
+                class="pp-input"
+                [ngModel]="draftTitle()"
+                (ngModelChange)="draftTitle.set($event)"
+                placeholder="Note title"
+              />
+            </div>
+          </div>
+          <div class="wd-note-editor">
+            <label class="pp-label">Content</label>
+            <app-markdown-editor
+              [value]="draftContent()"
+              (valueChange)="draftContent.set($event)"
+              [rows]="10"
+            />
+          </div>
+          <div class="wd-note-form-actions">
+            <button type="button" class="pp-btn secondary" (click)="cancelNote()" [disabled]="savingNote()">
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="pp-btn"
+              (click)="saveNote()"
+              [disabled]="savingNote()"
+            >
+              {{ editingNoteId() != null ? 'Save changes' : 'Add note' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (notes().length) {
+        <div class="wd-note-list">
+          @for (note of notes(); track note.id) {
+            <div class="pp-card wd-note">
+              <div class="wd-note-head">
+                <div class="wd-note-meta">
+                  <span class="pp-chip date">{{ monoDate(note.noteDate) }}</span>
+                  <strong class="wd-note-title">{{ note.title || 'Untitled note' }}</strong>
+                </div>
+                <div class="wd-note-actions">
+                  <button type="button" class="icon-btn" (click)="startEditNote(note)" matTooltip="Edit">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button type="button" class="icon-btn danger" (click)="deleteNote(note)" matTooltip="Delete">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </div>
+              @if (note.content.trim()) {
+                <app-markdown [value]="note.content" />
+              } @else {
+                <p class="wd-note-empty">No content.</p>
+              }
+            </div>
+          }
+        </div>
+      } @else if (!noteFormOpen()) {
+        <div class="pp-empty">
+          <mat-icon>note_add</mat-icon>
+          <p>No notes for this week yet.</p>
+        </div>
+      }
+    </div>
+  }
+</div>

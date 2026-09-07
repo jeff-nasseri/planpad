@@ -1,0 +1,125 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit goal' : 'New goal' }}</h2>
+
+<mat-dialog-content>
+  <form class="goal-form" (ngSubmit)="save()">
+    <div class="field">
+      <label class="pp-label" for="goal-title">Title</label>
+      <input
+        id="goal-title"
+        class="pp-input"
+        name="title"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+        required
+        cdkFocusInitial
+      />
+    </div>
+
+    <div class="field">
+      <label class="pp-label" for="goal-description">Description</label>
+      <textarea
+        id="goal-description"
+        class="pp-textarea"
+        name="description"
+        rows="3"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+      ></textarea>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="pp-label" for="goal-start">Start date</label>
+        <input
+          id="goal-start"
+          class="pp-input"
+          type="date"
+          name="startDate"
+          [ngModel]="startDate()"
+          (ngModelChange)="startDate.set($event)"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label class="pp-label" for="goal-estimation">Estimation</label>
+        <div class="estimation">
+          <input
+            id="goal-estimation"
+            class="pp-input"
+            type="number"
+            name="estimationValue"
+            min="1"
+            step="1"
+            [ngModel]="estimationValue()"
+            (ngModelChange)="estimationValue.set($event)"
+            required
+          />
+          <select
+            class="pp-select"
+            name="estimationUnit"
+            aria-label="Estimation unit"
+            [ngModel]="estimationUnit()"
+            (ngModelChange)="estimationUnit.set($event)"
+          >
+            @for (u of units; track u) {
+              <option [value]="u">{{ u }}</option>
+            }
+          </select>
+        </div>
+        @if (tooLong()) {
+          <span class="field-hint error">Keep it under 100 years.</span>
+        } @else if (endDate()) {
+          <span class="field-hint">Target: {{ endDate() }} ({{ estimationDays() }} days)</span>
+        } @else if (estimationDays() && startDate()) {
+          <span class="field-hint error">Pick a start date this side of the year 9999.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="pp-label" for="goal-percent">Progress (%)</label>
+        <input
+          id="goal-percent"
+          class="pp-input"
+          type="number"
+          name="percent"
+          min="0"
+          max="100"
+          step="1"
+          [ngModel]="percent()"
+          (ngModelChange)="setPercent($event)"
+          (blur)="$any($event.target).value = percent()"
+        />
+        @if (percent() >= 100) {
+          <span class="field-hint done">100% marks the goal as achieved.</span>
+        }
+      </div>
+
+      <div class="field">
+        <span class="pp-label">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Dot colour">
+          @for (c of colors; track c) {
+            <button
+              type="button"
+              class="swatch sw-{{ c }}"
+              role="radio"
+              [attr.aria-checked]="color() === c"
+              [class.selected]="color() === c"
+              [attr.aria-label]="c"
+              (click)="color.set(c)"
+            ></button>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button class="pp-btn secondary" mat-dialog-close type="button">Cancel</button>
+  <button class="pp-btn" type="button" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Create' }}
+  </button>
+</mat-dialog-actions>

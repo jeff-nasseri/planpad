@@ -1,0 +1,62 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit idea' : 'New idea' }}</h2>
+
+<mat-dialog-content>
+  <form class="idea-form" (ngSubmit)="save()">
+    <div class="field">
+      <label class="pp-label" for="idea-title">Title</label>
+      <input
+        id="idea-title"
+        class="pp-input"
+        name="title"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+        required
+        cdkFocusInitial
+      />
+    </div>
+
+    <div class="field">
+      <label class="pp-label" for="idea-description">Description</label>
+      <textarea
+        id="idea-description"
+        class="pp-textarea"
+        name="description"
+        rows="4"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+      ></textarea>
+    </div>
+
+    <div class="field">
+      <label class="pp-label" for="idea-why">Why I think it's a good idea</label>
+      <textarea
+        id="idea-why"
+        class="pp-textarea"
+        name="why"
+        rows="4"
+        [ngModel]="why()"
+        (ngModelChange)="why.set($event)"
+      ></textarea>
+      <span class="field-hint">What makes this worth doing?</span>
+    </div>
+
+    <div class="field">
+      <label class="pp-label" for="idea-date">Proposed date (optional)</label>
+      <input
+        id="idea-date"
+        class="pp-input"
+        type="date"
+        name="proposedDate"
+        [ngModel]="proposedDate()"
+        (ngModelChange)="proposedDate.set($event)"
+      />
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button class="pp-btn secondary" mat-dialog-close type="button">Cancel</button>
+  <button class="pp-btn" type="button" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Create' }}
+  </button>
+</mat-dialog-actions>

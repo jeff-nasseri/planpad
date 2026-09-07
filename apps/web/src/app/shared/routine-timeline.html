@@ -1,0 +1,64 @@
+<div class="rtl2">
+  <!-- Day headers (sticky while the times scroll) -->
+  <div class="rtl2-header">
+    <div class="rtl2-gutter"></div>
+    @for (col of days(); track col.day) {
+      <div class="rtl2-dayhead mono" [class.weekend]="col.weekend">{{ col.name }}</div>
+    }
+  </div>
+
+  <div class="rtl2-body" [style.height.px]="bodyHeight()">
+    <!-- Hour labels -->
+    <div class="rtl2-times">
+      @for (mark of hourMarks(); track mark.label) {
+        <span class="rtl2-hour mono" [style.top.px]="mark.top">{{ mark.label }}</span>
+      }
+    </div>
+
+    <!-- Day columns -->
+    @for (col of days(); track col.day) {
+      <div class="rtl2-col" [class.weekend]="col.weekend">
+        @for (mark of hourMarks(); track mark.label) {
+          <span class="rtl2-line" [style.top.px]="mark.top"></span>
+        }
+        @for (ev of col.events; track ev.item.id) {
+          <div
+            [class]="eventClass(ev)"
+            [style.top.px]="ev.top"
+            [style.height.px]="ev.height"
+            [style.left.%]="ev.leftPct"
+            [style.width]="'calc(' + ev.widthPct + '% - 2px)'"
+            [style.transform]="ev.shiftPx ? 'translateX(' + ev.shiftPx + 'px)' : null"
+            [attr.title]="eventTitle(ev)"
+            (pointerdown)="onEventPointerDown($event, ev, 'move')"
+            (pointermove)="onPointerMove($event)"
+            (pointerup)="onPointerUp($event)"
+            (pointercancel)="onPointerCancel($event)"
+          >
+            <span class="rtl2-handle top" (pointerdown)="onEventPointerDown($event, ev, 'start')"></span>
+            @if (ev.compact) {
+              <span class="rtl2-ev-line">
+                <span class="rtl2-ev-title">{{ ev.item.title }}</span>
+                <span class="rtl2-ev-time mono">{{ timeText(ev) }}</span>
+              </span>
+            } @else {
+              <span class="rtl2-ev-title">{{ ev.item.title }}</span>
+              <span class="rtl2-ev-time mono">{{ timeText(ev) }}</span>
+            }
+            <span class="rtl2-handle bottom" (pointerdown)="onEventPointerDown($event, ev, 'end')"></span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (untimed().length) {
+    <p class="rtl2-note mono">
+      No time set: {{ untimedText() }} — give an item a start &amp; end time to plot it.
+    </p>
+  }
+  <p class="rtl2-note mono">
+    Drag a block to move it · drag its top / bottom edge to change start / end · snaps to 15 min.
+    Changes save automatically for that day.
+  </p>
+</div>

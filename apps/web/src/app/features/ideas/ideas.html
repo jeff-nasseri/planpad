@@ -1,0 +1,145 @@
+<div class="pp-page">
+  <div class="pp-page-header">
+    <div>
+      <h1>Ideas</h1>
+      <p class="pp-page-subtitle">A place to park ideas worth keeping around.</p>
+    </div>
+    <button class="pp-btn" (click)="create()">
+      <mat-icon>add</mat-icon> New idea
+    </button>
+  </div>
+
+  @if (loading() && !hasIdeas()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (hasIdeas()) {
+    <div class="pp-toolbar">
+      <div class="pp-search">
+        <mat-icon>search</mat-icon>
+        <input
+          class="pp-input"
+          placeholder="Search ideas…"
+          [ngModel]="query()"
+          (ngModelChange)="setQuery($event)"
+        />
+      </div>
+      <select
+        class="pp-select"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="setStatusFilter($event)"
+        aria-label="Filter by state"
+      >
+        <option value="default">Active + completed</option>
+        <option value="active">Active only</option>
+        <option value="completed">Completed only</option>
+        <option value="archived">Archived ({{ archivedCount() }})</option>
+      </select>
+      <select class="pp-select" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="title">Title A–Z</option>
+        <option value="proposed">Proposed date</option>
+      </select>
+    </div>
+  }
+
+  @if (noMatches()) {
+    <div class="pp-empty">
+      <mat-icon>{{ searching() ? 'search_off' : 'filter_alt_off' }}</mat-icon>
+      @if (searching()) {
+        <p>No ideas match “{{ query() }}”.</p>
+      } @else {
+        <p>{{ emptyFilterText() }}</p>
+      }
+    </div>
+  } @else if (hasIdeas()) {
+    <div class="ideas-grid">
+      @for (idea of visibleIdeas(); track idea.id) {
+        <div
+          class="pp-card idea-card"
+          [class.completed]="idea.status === 'completed'"
+          [class.archived]="idea.status === 'archived'"
+        >
+          <div class="idea-head">
+            <h2 class="idea-title">{{ idea.title }}</h2>
+            @if (idea.status === 'completed') {
+              <span class="idea-state done mono">✓ DONE</span>
+            } @else if (idea.status === 'archived') {
+              <span class="idea-state arch mono">ARCHIVED</span>
+            }
+            <button
+              class="idea-menu-btn"
+              mat-icon-button
+              [matMenuTriggerFor]="menu"
+              aria-label="Idea actions"
+              matTooltip="Actions"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              @if (idea.status !== 'completed') {
+                <button mat-menu-item (click)="setStatus(idea, 'completed')">
+                  <mat-icon>task_alt</mat-icon>
+                  <span>Mark completed</span>
+                </button>
+              }
+              @if (idea.status !== 'active') {
+                <button mat-menu-item (click)="setStatus(idea, 'active')">
+                  <mat-icon>undo</mat-icon>
+                  <span>Reopen</span>
+                </button>
+              }
+              @if (idea.status !== 'archived') {
+                <button mat-menu-item (click)="setStatus(idea, 'archived')">
+                  <mat-icon>inventory_2</mat-icon>
+                  <span>Archive</span>
+                </button>
+              }
+              <button mat-menu-item (click)="edit(idea)">
+                <mat-icon>edit</mat-icon>
+                <span>Edit</span>
+              </button>
+              <button mat-menu-item (click)="remove(idea)">
+                <mat-icon>delete</mat-icon>
+                <span>Delete</span>
+              </button>
+            </mat-menu>
+          </div>
+
+          @if (idea.description) {
+            <p class="idea-description">{{ idea.description }}</p>
+          }
+
+          @if (idea.why) {
+            <div class="idea-why">
+              <div class="idea-why-label">Why it's a good idea</div>
+              <p class="idea-why-text">{{ idea.why }}</p>
+            </div>
+          }
+
+          @if (idea.proposedDate) {
+            <div class="idea-date">📅 {{ formatDate(idea.proposedDate) }}</div>
+          }
+
+          <div class="idea-added mono">ADDED {{ formatCreatedAt(idea.createdAt) }}</div>
+        </div>
+      }
+    </div>
+    @if (hasMore()) {
+      <div class="pp-loadmore">
+        <button class="pp-btn secondary" type="button" (click)="showMore()">
+          <mat-icon>expand_more</mat-icon> Show more ({{ remaining() }})
+        </button>
+      </div>
+    }
+  } @else if (!loading()) {
+    <div class="pp-empty">
+      <mat-icon>lightbulb</mat-icon>
+      <p>No ideas yet. Capture that spark before it fades.</p>
+      <button class="pp-btn secondary" (click)="create()">
+        <mat-icon>add</mat-icon> Add your first idea
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,82 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit cost' : 'Add cost' }}</h2>
+<mat-dialog-content>
+  <p class="dialog-context">{{ data.context }}</p>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Title</mat-label>
+    <input
+      matInput
+      name="title"
+      [ngModel]="title()"
+      (ngModelChange)="title.set($event)"
+      placeholder="e.g. Rent"
+      required
+      cdkFocusInitial
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Description</mat-label>
+    <textarea
+      matInput
+      name="description"
+      rows="2"
+      [ngModel]="description()"
+      (ngModelChange)="description.set($event)"
+      placeholder="Optional details"
+    ></textarea>
+  </mat-form-field>
+
+  <div class="amount-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Expense</mat-label>
+      <input
+        matInput
+        type="number"
+        min="0"
+        step="0.01"
+        name="expense"
+        [ngModel]="expense()"
+        (ngModelChange)="expense.set($event)"
+        placeholder="0.00"
+        required
+      />
+    </mat-form-field>
+    <div class="field">
+      <label class="pp-label">Currency</label>
+      <select
+        class="pp-select"
+        name="currency"
+        [ngModel]="currency()"
+        (ngModelChange)="setCurrency($event)"
+      >
+        @for (c of currencies; track c) {
+          <option [value]="c">{{ symbols[c] }} {{ c }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (data.categories.length) {
+    <div class="field">
+      <label class="pp-label">Category</label>
+      <select
+        class="pp-select full-width"
+        name="categoryId"
+        [ngModel]="categoryId()"
+        (ngModelChange)="categoryId.set($event)"
+      >
+        <option value="">No category</option>
+        @for (o of categoryOptions(); track o.id) {
+          <option [value]="o.id">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button mat-flat-button color="primary" [disabled]="!canSave()" (click)="save()">
+    {{ isEdit ? 'Save' : 'Add' }}
+  </button>
+</mat-dialog-actions>

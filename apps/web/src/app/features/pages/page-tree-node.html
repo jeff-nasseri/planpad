@@ -1,0 +1,76 @@
+<div class="tree-node">
+  <div
+    class="tree-row"
+    [class.drop-target]="hovering()"
+    [draggable]="true"
+    (dragstart)="onDragStart($event)"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave()"
+    (drop)="onDrop($event)"
+  >
+    <span class="tree-indent" [style.width.px]="depth() * 16"></span>
+
+    @if (node().children.length) {
+      <button
+        type="button"
+        class="tree-toggle"
+        [class.open]="expanded()"
+        (click)="toggle($event)"
+        [attr.aria-expanded]="expanded()"
+        [matTooltip]="expanded() ? 'Collapse' : 'Expand'"
+      >
+        <mat-icon class="chevron">chevron_right</mat-icon>
+      </button>
+    } @else {
+      <span class="tree-toggle spacer"></span>
+    }
+
+    <a
+      class="tree-link"
+      [routerLink]="['/pages', node().id]"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      <mat-icon class="tree-icon">{{
+        node().children.length ? (expanded() ? 'folder_open' : 'folder') : 'description'
+      }}</mat-icon>
+      <span class="tree-title">{{ node().title || 'Untitled' }}</span>
+      @if (node().children.length) {
+        <span class="tree-count">{{ node().children.length }}</span>
+      }
+    </a>
+
+    <span class="tree-actions">
+      <button
+        type="button"
+        class="tree-action"
+        matTooltip="Add subpage"
+        (click)="addSubpage.emit(node())"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+      <button
+        type="button"
+        class="tree-action danger"
+        matTooltip="Delete page"
+        (click)="deletePage.emit(node())"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    </span>
+  </div>
+
+  @if (node().children.length && expanded()) {
+    <div class="tree-children">
+      @for (child of node().children; track child.id) {
+        <app-page-tree-node
+          [node]="child"
+          [depth]="depth() + 1"
+          (addSubpage)="addSubpage.emit($event)"
+          (deletePage)="deletePage.emit($event)"
+          (reparent)="reparent.emit($event)"
+        />
+      }
+    </div>
+  }
+</div>
