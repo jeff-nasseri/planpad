@@ -8,6 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import type { Goal, GoalInput } from '@planpad/shared';
 import { ApiService } from '../../core/api.service';
 import { ConfirmService } from '../../shared/confirm-dialog';
+import { GoalJourneyDialog, type GoalJourneyDialogData } from '../../shared/goal-journey-dialog';
 import { GoalRoadmap, STATUS_LABEL, goalStatus, prettyDate } from '../../shared/goal-roadmap';
 import { Notify } from '../../shared/notify';
 import { GoalDialog, estimationLabel, type GoalDialogData } from './goal-dialog';
@@ -92,6 +93,20 @@ export class Goals {
     if (days === 0) return 'due today';
     const n = Math.abs(days);
     return `${n} day${n === 1 ? '' : 's'} ${days < 0 ? 'overdue' : 'left'}`;
+  }
+
+  /**
+   * The roadmap as a road winding down a full-screen dialog, with one stop per
+   * goal. Picking a stop there opens that goal's editor here.
+   */
+  openJourney(): void {
+    const data: GoalJourneyDialogData = { goals: this.goals() };
+    this.dialog
+      .open(GoalJourneyDialog, { data, width: '96vw', maxWidth: '1500px', autoFocus: false })
+      .afterClosed()
+      .subscribe((goal?: Goal) => {
+        if (goal) this.edit(goal);
+      });
   }
 
   create(): void {

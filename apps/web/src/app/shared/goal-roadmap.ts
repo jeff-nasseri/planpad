@@ -67,6 +67,11 @@ function labelWidth(text: string): number {
 }
 /** A cluster card lists at most this many goals, then a "+N more" row. */
 const CLUSTER_LIST_MAX = 6;
+/**
+ * Grace period before a hover card closes, so the pointer can travel the gap
+ * from the dot into the card (where the goals can be read and clicked).
+ */
+const HIDE_DELAY_MS = 220;
 /** Total horizontal padding of .rm — % positions resolve against minWidth minus this. */
 const RM_PAD_X = 48;
 
@@ -154,11 +159,12 @@ export class GoalRoadmap {
   constructor() {
     // the card is anchored to viewport coordinates, so ANY scroll (page or
     // an inner container) orphans it — hide it instead of letting it drift.
-    const onScroll = () => this.hideCard();
+    const onScroll = () => this.hideCardNow();
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    inject(DestroyRef).onDestroy(() =>
-      document.removeEventListener('scroll', onScroll, { capture: true }),
-    );
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      this.keepCard();
+    });
   }
 
   private readonly anchor = signal<HoverAnchor | null>(null);
@@ -357,6 +363,7 @@ export class GoalRoadmap {
   }
 
   showCard(rg: RoadGoal, el: HTMLElement): void {
+    this.keepCard();
     const r = el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -367,7 +374,7 @@ export class GoalRoadmap {
     // grows with its list), open above the dot when only that fits, and as a
     // last resort clamp so the top row is always visible.
     const rows = rg.goals.length > 1 ? Math.min(rg.goals.length, CLUSTER_LIST_MAX) + (rg.goals.length > CLUSTER_LIST_MAX ? 1 : 0) : 0;
-    const h = rg.goals.length > 1 ? 96 + rows * 22 : CARD_H;
+    const h = rg.goals.length > 1 ? 112 + rows * 26 : CARD_H;
     const fitsBelow = r.bottom + 8 + h <= vh - VIEW_GAP;
     const fitsAbove = r.top - 8 - h >= VIEW_GAP;
     const up = !fitsBelow && fitsAbove;
@@ -386,9 +393,33 @@ export class GoalRoadmap {
     if (el.matches(':focus-visible')) this.showCard(rg, el);
   }
 
+  /**
+   * Close the card, but only after a grace period: the pointer needs to cross
+   * the gap between the dot and the card, and moving onto the card itself
+   * ({@link keepCard}) cancels the close.
+   */
   hideCard(): void {
+    this.keepCard();
+    this.hideTimer = setTimeout(() => {
+      this.hideTimer = null;
+      this.anchor.set(null);
+    }, HIDE_DELAY_MS);
+  }
+
+  /** Cancel a pending close — the pointer arrived on the card. */
+  keepCard(): void {
+    if (this.hideTimer === null) return;
+    clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+  }
+
+  /** Close now, with no grace period (scrolling, or opening a goal). */
+  hideCardNow(): void {
+    this.keepCard();
     this.anchor.set(null);
   }
+
+  private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** A single goal's dot opens it; a cluster dot only toggles its list (useful on touch). */
   select(rg: RoadGoal, el: HTMLElement): void {
@@ -396,11 +427,16 @@ export class GoalRoadmap {
       const a = this.anchor();
       // A touch tap fires mouseenter (opening the card) right before its own
       // click — only treat the click as "close" when the card is not that fresh.
-      if (a?.goalId === rg.goal.id && Date.now() - a.openedAt > 400) this.hideCard();
+      if (a?.goalId === rg.goal.id && Date.now() - a.openedAt > 400) this.hideCardNow();
       else this.showCard(rg, el);
       return;
     }
-    this.hideCard();
-    this.goalSelect.emit(rg.goal);
+    this.open(rg.goal);
+  }
+
+  /** Open one goal for editing (a dot, or a row of a cluster's card). */
+  open(goal: Goal): void {
+    this.hideCardNow();
+    this.goalSelect.emit(goal);
   }
 }

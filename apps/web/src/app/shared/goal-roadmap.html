@@ -68,6 +68,8 @@
       [style.left.px]="h.x"
       [style.top.px]="h.y"
       role="tooltip"
+      (mouseenter)="keepCard()"
+      (mouseleave)="hideCard()"
     >
       @if (h.rg.goals.length > 1) {
         <div class="rm-card-head">
@@ -77,15 +79,18 @@
         <ul class="rm-card-list">
           @for (g of h.rg.goals.slice(0, clusterListMax); track g.id) {
             <li class="gc-{{ g.color }}">
-              <span class="rm-card-dot"></span>
-              <span class="rm-card-item">{{ g.title }}</span>
-              <span class="mono">{{ g.percent }}%</span>
+              <button type="button" class="rm-card-row" (click)="open(g)">
+                <span class="rm-card-dot"></span>
+                <span class="rm-card-item">{{ g.title }}</span>
+                <span class="mono">{{ g.percent }}%</span>
+              </button>
             </li>
           }
           @if (h.rg.goals.length > clusterListMax) {
             <li class="rm-card-more mono">+{{ h.rg.goals.length - clusterListMax }} more</li>
           }
         </ul>
+        <div class="rm-card-hint mono">Click a goal to open it</div>
       } @else {
         <div class="rm-card-head">
           <span class="rm-card-dot"></span>

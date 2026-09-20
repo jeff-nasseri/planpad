@@ -19,6 +19,16 @@
         <span class="ic amber"><mat-icon>flag</mat-icon></span>
         <span class="card-title">Roadmap</span>
         <span class="card-meta">{{ open().length }} OPEN · {{ achieved().length }} ACHIEVED</span>
+        <button
+          class="journey-btn"
+          type="button"
+          matTooltip="Open the journey view"
+          aria-label="Open the journey view"
+          (click)="openJourney()"
+        >
+          <mat-icon>route</mat-icon>
+          <span>Journey</span>
+        </button>
       </div>
       <app-goal-roadmap [goals]="goals()" (goalSelect)="edit($event)" />
     </section>

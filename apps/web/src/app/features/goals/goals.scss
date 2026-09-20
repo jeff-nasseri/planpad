@@ -33,6 +33,35 @@
   margin-left: auto;
   letter-spacing: 0.06em;
 }
+
+/* opens the roadmap as a winding full-screen journey */
+.journey-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 5px 12px 5px 9px;
+  border: 1px solid var(--pp-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pp-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    color 0.12s ease;
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+  &:hover,
+  &:focus-visible {
+    border-color: var(--pp-amber);
+    color: var(--pp-amber-text);
+  }
+}
 .ic {
   width: 26px;
   height: 26px;

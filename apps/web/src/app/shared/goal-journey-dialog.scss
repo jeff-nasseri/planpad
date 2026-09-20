@@ -1,0 +1,279 @@
+/* goal colour → --gc (mirrors goal-roadmap.scss) */
+.gc-amber {
+  --gc: var(--pp-amber);
+}
+.gc-sage {
+  --gc: var(--pp-sage);
+}
+.gc-rose {
+  --gc: var(--pp-level-critical);
+}
+.gc-sky {
+  --gc: #5b9bd5;
+}
+.gc-violet {
+  --gc: #8b7cd8;
+}
+
+.jd-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  mat-icon {
+    color: var(--pp-amber-text);
+  }
+}
+.jd-sub {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--pp-faint);
+}
+
+/* the road needs room: use most of the viewport height and scroll inside */
+.jd-content {
+  max-height: 78vh;
+  padding-left: 0;
+  padding-right: 0;
+}
+.jd-scroll {
+  height: 78vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.jd-canvas {
+  position: relative;
+}
+.jd-svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* the winding road: a dashed track, overdrawn up to today */
+.jd-track {
+  fill: none;
+  stroke: var(--pp-border-dash);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+}
+.jd-travelled {
+  fill: none;
+  stroke: var(--pp-amber);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+/* "you are here" marker riding the road */
+.jd-here {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 3;
+}
+.jd-here-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--pp-amber);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pp-amber) 26%, transparent);
+}
+.jd-here-label {
+  position: absolute;
+  top: 12px;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: var(--pp-amber-text);
+  background: var(--pp-amber-tint);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* one stop: the numbered dot on the road plus its card */
+.jd-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+  &:hover,
+  &:focus-visible {
+    z-index: 4;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+}
+.jd-dot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gc);
+  border: 3px solid var(--pp-surface);
+  box-shadow: 0 0 0 2px var(--gc);
+  font-family: var(--pp-mono);
+  font-size: 13px;
+  font-weight: 700;
+  /* fixed dark glyph: the dot colours are mid-tone in both themes */
+  color: #14110c;
+  transition: transform 0.12s ease;
+}
+.jd-stop:hover .jd-dot,
+.jd-stop:focus-visible .jd-dot {
+  transform: scale(1.12);
+}
+.jd-stop:focus-visible .jd-dot {
+  outline: 2px solid var(--pp-amber);
+  outline-offset: 4px;
+}
+.jd-check {
+  font-size: 15px;
+  line-height: 1;
+}
+.st-upcoming .jd-dot {
+  background: var(--pp-surface);
+  color: var(--pp-muted);
+}
+.st-overdue .jd-dot {
+  box-shadow: 0 0 0 2px var(--gc), 0 0 0 7px var(--pp-level-critical-tint);
+}
+
+.jd-card {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  text-align: left;
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-top: 3px solid var(--gc);
+  border-radius: 12px;
+  transition:
+    border-color 0.12s ease,
+    transform 0.12s ease;
+}
+.jd-stop.above .jd-card {
+  top: auto;
+  bottom: calc(100% + 14px);
+  border-top: 1px solid var(--pp-border);
+  border-bottom: 3px solid var(--gc);
+}
+.jd-stop:hover .jd-card,
+.jd-stop:focus-visible .jd-card {
+  border-color: color-mix(in srgb, var(--gc) 55%, var(--pp-border));
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.jd-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.jd-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pp-text);
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jd-card-state {
+  flex: none;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--pp-hollow);
+  color: var(--pp-muted);
+  white-space: nowrap;
+  &.st-achieved {
+    background: var(--pp-sage-tint);
+    color: var(--pp-sage-text);
+  }
+  &.st-overdue {
+    background: var(--pp-level-critical-tint);
+    color: var(--pp-level-critical-text);
+  }
+  &.st-active {
+    background: var(--pp-amber-tint);
+    color: var(--pp-amber-text);
+  }
+}
+.jd-card-date {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pp-faint);
+}
+.jd-card-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10.5px;
+  color: var(--pp-text-soft);
+  .mono {
+    flex: none;
+  }
+}
+.jd-card-track {
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--pp-hollow);
+  overflow: hidden;
+}
+.jd-card-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--gc);
+}
+.jd-card-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--pp-muted);
+  white-space: pre-line;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.jd-hint {
+  margin-right: auto;
+  padding-left: 8px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--pp-faint);
+}
+
+@media (max-width: 620px) {
+  .jd-sub {
+    display: none;
+  }
+  .jd-hint {
+    display: none;
+  }
+}

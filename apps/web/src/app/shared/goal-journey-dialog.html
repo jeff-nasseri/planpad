@@ -1,0 +1,81 @@
+<h2 mat-dialog-title class="jd-title">
+  <mat-icon>route</mat-icon>
+  <span>Your journey</span>
+  <span class="jd-sub mono"
+    >{{ ordered().length }} STOPS · {{ achievedCount() }} REACHED · {{ rangeLabel() }}</span
+  >
+</h2>
+
+<mat-dialog-content class="jd-content">
+  <div class="jd-scroll" #scroll>
+    @if (journey(); as j) {
+      <div class="jd-canvas" [style.height.px]="j.height" [style.width.px]="j.width">
+        <svg
+          class="jd-svg"
+          [attr.viewBox]="'0 0 ' + j.width + ' ' + j.height"
+          [attr.width]="j.width"
+          [attr.height]="j.height"
+          aria-hidden="true"
+        >
+          <path class="jd-track" [attr.d]="j.path" />
+          <path
+            class="jd-travelled"
+            [attr.d]="j.path"
+            [attr.stroke-dasharray]="j.travelled + ' ' + (j.totalLen + 20)"
+          />
+        </svg>
+
+        @if (j.here; as here) {
+          <span class="jd-here mono" [style.left.px]="here.x" [style.top.px]="here.y">
+            <span class="jd-here-dot"></span>
+            <span class="jd-here-label">YOU ARE HERE</span>
+          </span>
+        }
+
+        @for (s of j.stops; track s.goal.id) {
+          <button
+            type="button"
+            class="jd-stop gc-{{ s.goal.color }} st-{{ s.status }}"
+            [class.above]="s.above"
+            [style.left.px]="s.x"
+            [style.top.px]="s.y"
+            [attr.aria-label]="
+              'Stop ' + s.step + ': ' + s.goal.title + ', ' + s.goal.percent + '% done, target ' + s.goal.endDate
+            "
+            (click)="open(s.goal)"
+          >
+            <span class="jd-dot">
+              @if (s.status === 'achieved') {
+                <span class="jd-check">✓</span>
+              } @else {
+                {{ s.step }}
+              }
+            </span>
+
+            <span class="jd-card" [style.width.px]="j.cardW">
+              <span class="jd-card-head">
+                <span class="jd-card-title">{{ s.goal.title }}</span>
+                <span class="jd-card-state st-{{ s.status }} mono">{{ statusLabel[s.status] }}</span>
+              </span>
+              <span class="jd-card-date mono">{{ prettyDate(s.goal.endDate) }}</span>
+              <span class="jd-card-progress">
+                <span class="jd-card-track">
+                  <span class="jd-card-fill" [style.width.%]="s.goal.percent"></span>
+                </span>
+                <span class="mono">{{ s.goal.percent }}%</span>
+              </span>
+              @if (s.goal.description) {
+                <span class="jd-card-desc">{{ s.goal.description }}</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <span class="jd-hint mono">Scroll to travel the road · click a stop to open it</span>
+  <button mat-button (click)="close()">Close</button>
+</mat-dialog-actions>
