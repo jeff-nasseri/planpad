@@ -8,7 +8,7 @@ Goals are for the things that take months or years, not this week's tasks. Inste
 
 ## How it works
 
-A goal has a title, an optional description, a start date, an estimation, a progress percentage, and a colour (amber, sage, rose, sky or violet). You type the estimation as a number of days, weeks, months or years, but it is always stored as a day count (weeks count as 7 days, months as 30, years as 365). The target date is simply the start date plus the estimation, so it is never entered directly; changing either the start date or the estimation moves it.
+A goal has a title, an optional description, a start date, a target date, a progress percentage, and a colour (amber, sage, rose, sky or violet). Both dates are picked from a calendar. The span between them is what the API stores (as a day count), and it is shown back to you in whatever unit reads best, so a 90-day span is described as "3 months".
 
 Progress is a whole number from 0 to 100. The moment a goal reaches 100%, the server stamps it with an achieved timestamp (`completedAt`) and it counts as achieved. That timestamp records when 100% was first reached: later edits leave it alone, and it only clears if you drop progress back below 100. The Achievements list is therefore always exactly the goals sitting at 100%.
 
@@ -19,7 +19,7 @@ The roadmap draws one horizontal line from the earliest start date of any goal t
 ## Using it
 
 1. Open the Goals page and press **New goal**.
-2. Fill in the dialog: a title (required), an optional description, a start date (defaults to today), and an estimation as a number plus a unit. A hint under the estimation shows the resulting target date and its day count as you type.
+2. Fill in the dialog: a title (required), an optional description, a start date (defaults to today) and a target date (defaults to three months out). A hint under the target date shows how long the span works out to. Moving the start date past the target drags the target along, keeping the span.
 3. Optionally set a starting progress percentage and pick a colour swatch, then press **Create**.
 4. The goal appears as a dot on the roadmap and as a card in the open-goals grid, sorted by soonest target first. The card shows a status chip, the description, a progress bar, and a footer with the date span, the estimation, and a countdown such as "12 days left", "due today" or "3 days overdue".
 5. Hover a dot (or focus it with the keyboard) to see its card: title, status, dates, progress bar, and for unfinished goals a line reading "expected N% by today", which is where progress would sit if you moved at a steady pace from start to target. Compare it with the actual percentage to see whether you are ahead or behind.
@@ -28,8 +28,8 @@ The roadmap draws one horizontal line from the earliest start date of any goal t
 
 ## Good to know
 
-- Estimation ranges from 1 day to 100 years (36,500 days); the dialog warns you and refuses to save beyond that, and the target date must stay before the year 10000.
-- When you edit a goal, the estimation is shown in the largest unit that divides the stored day count evenly, so 90 days reappears as 3 months.
+- A goal can span from 1 day to 100 years (36,500 days); the dialog warns you and refuses to save beyond that, and the target date must stay before the year 10000.
+- The target date must fall after the start date. The calendar will not offer earlier days, and the dialog says so and refuses to save if one is typed in anyway.
 - Percentages typed outside 0 to 100 are clamped, and decimals are rounded.
 - Titles are capped at 200 characters and descriptions at 10,000.
 - Goals whose target dates sit close together stack their dots above the line, up to three high. A denser group collapses into a single larger cluster dot showing the number of goals; its hover card lists up to six of them with their percentages, then "+N more". Clicking a cluster dot only toggles that list, which also makes it usable on touch screens; open one of its goals from the card grid instead.

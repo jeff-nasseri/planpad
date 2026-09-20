@@ -36,43 +36,31 @@
           type="date"
           name="startDate"
           [ngModel]="startDate()"
-          (ngModelChange)="startDate.set($event)"
+          (ngModelChange)="setStartDate($event)"
           required
         />
       </div>
 
       <div class="field">
-        <label class="pp-label" for="goal-estimation">Estimation</label>
-        <div class="estimation">
-          <input
-            id="goal-estimation"
-            class="pp-input"
-            type="number"
-            name="estimationValue"
-            min="1"
-            step="1"
-            [ngModel]="estimationValue()"
-            (ngModelChange)="estimationValue.set($event)"
-            required
-          />
-          <select
-            class="pp-select"
-            name="estimationUnit"
-            aria-label="Estimation unit"
-            [ngModel]="estimationUnit()"
-            (ngModelChange)="estimationUnit.set($event)"
-          >
-            @for (u of units; track u) {
-              <option [value]="u">{{ u }}</option>
-            }
-          </select>
-        </div>
+        <label class="pp-label" for="goal-end">Target date</label>
+        <input
+          id="goal-end"
+          class="pp-input"
+          type="date"
+          name="endDate"
+          [ngModel]="endDate()"
+          (ngModelChange)="endDate.set($event)"
+          [attr.min]="startDate()"
+          required
+        />
         @if (tooLong()) {
           <span class="field-hint error">Keep it under 100 years.</span>
-        } @else if (endDate()) {
-          <span class="field-hint">Target: {{ endDate() }} ({{ estimationDays() }} days)</span>
-        } @else if (estimationDays() && startDate()) {
-          <span class="field-hint error">Pick a start date this side of the year 9999.</span>
+        } @else if (badRange()) {
+          <span class="field-hint error">The target must fall after the start date.</span>
+        } @else if (estimationDays()) {
+          <span class="field-hint"
+            >{{ estimationLabel(estimationDays()) }} · {{ estimationDays() }} days</span
+          >
         }
       </div>
     </div>

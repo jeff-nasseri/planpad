@@ -33,15 +33,6 @@
   color: var(--pp-sage-text);
 }
 
-.estimation {
-  display: grid;
-  grid-template-columns: 1fr 110px;
-  gap: 8px;
-}
-.estimation .pp-select {
-  width: 100%;
-}
-
 .swatches {
   display: flex;
   gap: 10px;
