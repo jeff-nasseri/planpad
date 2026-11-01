@@ -26,22 +26,47 @@
     />
   </mat-form-field>
 
-  @if (data.categories.length) {
-    <div class="days-field">
-      <label class="pp-label">Category</label>
-      <select
-        class="pp-select full-width"
-        name="categoryId"
-        [ngModel]="categoryId()"
-        (ngModelChange)="categoryId.set($event)"
-      >
-        <option value="">No category</option>
-        @for (c of data.categories; track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
-        }
-      </select>
-    </div>
-  }
+  <div class="days-field">
+    <label class="pp-label">Category</label>
+    <select
+      class="pp-select full-width"
+      name="categoryId"
+      [ngModel]="categoryId()"
+      (ngModelChange)="categoryId.set($event)"
+    >
+      <option value="">No category</option>
+      @for (c of data.categories; track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+      <option [value]="newCategoryValue">+ New category…</option>
+    </select>
+
+    @if (creatingCategory()) {
+      <div class="new-category">
+        <input
+          class="slot-input"
+          name="newCategoryName"
+          placeholder="New category name, e.g. Work"
+          [ngModel]="newCategoryName()"
+          (ngModelChange)="newCategoryName.set($event)"
+          aria-label="New category name"
+        />
+        <div class="swatches" role="radiogroup" aria-label="Category colour">
+          @for (c of colors; track c) {
+            <button
+              type="button"
+              class="swatch sw-{{ c }}"
+              role="radio"
+              [attr.aria-checked]="newCategoryColor() === c"
+              [class.selected]="newCategoryColor() === c"
+              [attr.aria-label]="c"
+              (click)="newCategoryColor.set(c)"
+            ></button>
+          }
+        </div>
+      </div>
+    }
+  </div>
 
   <div class="days-field">
     <label class="pp-label">Days &amp; times</label>

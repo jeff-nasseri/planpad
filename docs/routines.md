@@ -24,11 +24,13 @@ Done or not-done state is never stored on the table. When you assign a table to 
 6. Use the copy icon on a row to clone the whole action, with all its days, into another table, or choose "Duplicate here" to copy it in place. The copy icon in the table header duplicates the entire table, items and categories included, as "Name (copy)".
 7. Press "Add category" to create a category, rename it inline in its heading, and use the palette icon to pick a colour.
 8. Press the timeline icon in a table's header to open the week timeline: days as columns, time flowing downward, one block per timed slot, coloured by its category. Drag a block to move it (dragging sideways moves it to another day), or drag its top or bottom edge to change just the start or end. Every drop saves immediately, and only that day's row changes.
+   On the timeline you can also add and delete items without leaving it. Click an empty spot to add an item there: the dialog opens with that day and time filled in, and you can file the item under an existing category or pick **+ New category** to create one (name and colour) on the spot. Right-click a block to delete it: the menu offers deleting just that day's slot, or every slot of the same action (same name and category) when it repeats on other days.
 9. Reorder tables by dragging the handle at the left of a header, rename with the pencil icon, collapse a table with the chevron, and search or re-sort the list with the toolbar above the tables.
 
 ## Good to know
 
-- Times snap to 15 minutes on the timeline, and a block cannot shrink below 15 minutes.
+- Times snap to 15 minutes on the timeline, and a block cannot shrink below 15 minutes. Clicking an empty spot picks a half-hour slot and suggests one hour; you can adjust the times in the dialog.
+- Deleting a slot also removes the check-offs already recorded for it in past weeks, so the timeline asks for confirmation first. Right-click deletion only removes that routine item; the category and the other days stay.
 - An item with a start time but no end time is open-ended: the timeline draws it one hour tall, and moving it keeps it open-ended. Only dragging its bottom edge fixes an end time.
 - Items with no start time cannot be plotted; the timeline lists their titles under the grid instead.
 - The timeline's visible window follows your items, padded by an hour each side and at least six hours tall; an empty table shows 06:00 to 22:00.

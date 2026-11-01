@@ -30,7 +30,7 @@ import {
   RoutineItemDialog,
   type RoutineItemDialogData,
   type RoutineItemDialogResult,
-} from './routine-item-dialog';
+} from '../../shared/routine-item-dialog';
 
 /** Order-by modes for the routines list; 'custom' is the drag-and-drop order. */
 type RoutineSort = 'custom' | 'name' | 'newest' | 'oldest';
@@ -432,7 +432,11 @@ export class Routines {
   // ---- Items (grouped per action) ----
 
   addItem(table: RoutineTable): void {
-    const data: RoutineItemDialogData = { tableName: table.name, categories: table.categories ?? [] };
+    const data: RoutineItemDialogData = {
+      tableId: table.id,
+      tableName: table.name,
+      categories: table.categories ?? [],
+    };
     this.dialog
       .open(RoutineItemDialog, { data, width: '480px', autoFocus: false })
       .afterClosed()
@@ -465,6 +469,7 @@ export class Routines {
   /** Edit a whole action: reconcile its underlying rows slot by slot, keyed by id. */
   editGroup(table: GroupedTable, group: ItemGroup): void {
     const data: RoutineItemDialogData = {
+      tableId: table.id,
       tableName: table.name,
       categories: table.categories ?? [],
       edit: {

@@ -17,9 +17,23 @@
 
     <!-- Day columns -->
     @for (col of days(); track col.day) {
-      <div class="rtl2-col" [class.weekend]="col.weekend">
+      <div
+        class="rtl2-col"
+        [class.weekend]="col.weekend"
+        (click)="onColumnClick($event, col)"
+        (pointermove)="onColumnMove($event, col)"
+        (pointerleave)="onColumnLeave()"
+      >
         @for (mark of hourMarks(); track mark.label) {
           <span class="rtl2-line" [style.top.px]="mark.top"></span>
+        }
+        @if (ghost(); as g) {
+          @if (g.day === col.day) {
+            <div class="rtl2-ghost" [style.top.px]="g.top" [style.height.px]="g.height">
+              <span class="mono">+ New</span>
+              <span class="mono">{{ g.label }}</span>
+            </div>
+          }
         }
         @for (ev of col.events; track ev.item.id) {
           <div
@@ -31,6 +45,7 @@
             [style.transform]="ev.shiftPx ? 'translateX(' + ev.shiftPx + 'px)' : null"
             [attr.title]="eventTitle(ev)"
             (pointerdown)="onEventPointerDown($event, ev, 'move')"
+            (contextmenu)="onEventContextMenu($event, ev)"
             (pointermove)="onPointerMove($event)"
             (pointerup)="onPointerUp($event)"
             (pointercancel)="onPointerCancel($event)"
@@ -58,7 +73,30 @@
     </p>
   }
   <p class="rtl2-note mono">
-    Drag a block to move it · drag its top / bottom edge to change start / end · snaps to 15 min.
-    Changes save automatically for that day.
+    Click an empty slot to add an item · right-click a block to delete it · drag a block to move it ·
+    drag its top / bottom edge to change start / end · snaps to 15 min. Changes save automatically.
   </p>
 </div>
+
+<!-- Right-click menu, rendered in a CDK overlay at the cursor -->
+<ng-template #menuTemplate>
+  @if (menu(); as m) {
+    <div class="rtl2-menu" role="menu" (contextmenu)="$event.preventDefault()">
+      <div class="rtl2-menu-head">
+        <span class="rtl2-menu-dot ev-{{ m.color }}"></span>
+        <span class="rtl2-menu-title">{{ m.item.title }}</span>
+        <span class="rtl2-menu-when mono">{{ m.when }}</span>
+      </div>
+      <button type="button" role="menuitem" class="rtl2-menu-item danger" (click)="requestDelete(false)">
+        <mat-icon>delete</mat-icon>
+        <span>Delete {{ m.dayName }}</span>
+      </button>
+      @if (m.others.length) {
+        <button type="button" role="menuitem" class="rtl2-menu-item danger" (click)="requestDelete(true)">
+          <mat-icon>delete_sweep</mat-icon>
+          <span>Delete all {{ m.others.length + 1 }} slots</span>
+        </button>
+      }
+    </div>
+  }
+</ng-template>

@@ -1,11 +1,23 @@
 import { Component, inject, signal } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import type { RoutineTable } from '@planpad/shared';
+import { forkJoin } from 'rxjs';
+import { DAY_NAMES, type RoutineTable } from '@planpad/shared';
 import { ApiService } from '../core/api.service';
+import { ConfirmService } from './confirm-dialog';
 import { Notify } from './notify';
-import { RoutineTimeline, type RoutineTimeChange } from './routine-timeline';
+import {
+  RoutineItemDialog,
+  type RoutineItemDialogData,
+  type RoutineItemDialogResult,
+} from './routine-item-dialog';
+import {
+  RoutineTimeline,
+  type RoutineDeleteRequest,
+  type RoutineSlotRequest,
+  type RoutineTimeChange,
+} from './routine-timeline';
 
 export interface RoutineTimelineDialogData {
   table: RoutineTable;
@@ -13,7 +25,7 @@ export interface RoutineTimelineDialogData {
 
 /**
  * Dialog host for the week timeline of one routine table. Persists every
- * drag/resize immediately (optimistically) and reports on close whether
+ * drag/resize, add and delete immediately and reports on close whether
  * anything changed so the opener can refresh its data.
  */
 @Component({
@@ -27,7 +39,12 @@ export interface RoutineTimelineDialogData {
       <span class="rtd-sub mono">WEEK TIMELINE</span>
     </h2>
     <mat-dialog-content>
-      <app-routine-timeline [table]="table()" (timeChange)="onTimeChange($event)" />
+      <app-routine-timeline
+        [table]="table()"
+        (timeChange)="onTimeChange($event)"
+        (slotCreate)="onSlotCreate($event)"
+        (itemDelete)="onItemDelete($event)"
+      />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="close()">Close</button>
@@ -59,6 +76,8 @@ export interface RoutineTimelineDialogData {
 export class RoutineTimelineDialog {
   private readonly api = inject(ApiService);
   private readonly notify = inject(Notify);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
   private readonly ref = inject(MatDialogRef<RoutineTimelineDialog, boolean>);
   readonly data = inject<RoutineTimelineDialogData>(MAT_DIALOG_DATA);
 
@@ -91,6 +110,77 @@ export class RoutineTimelineDialog {
           this.notify.fromError(err);
           this.reload();
         },
+      });
+  }
+
+  /** An empty slot was clicked: add an item there (any category, or a brand-new one). */
+  onSlotCreate(slot: RoutineSlotRequest): void {
+    const table = this.table();
+    const data: RoutineItemDialogData = {
+      tableId: table.id,
+      tableName: table.name,
+      categories: table.categories ?? [],
+      prefill: { day: slot.dayOfWeek, startTime: slot.startTime, endTime: slot.endTime },
+    };
+    this.dialog
+      .open(RoutineItemDialog, { data, width: '480px', autoFocus: false })
+      .afterClosed()
+      .subscribe((res: RoutineItemDialogResult | undefined) => {
+        if (!res) return;
+        const calls = res.slots.map((s) =>
+          this.api.addRoutineItem(table.id, {
+            title: res.title,
+            timeLabel: res.timeLabel,
+            categoryId: res.categoryId,
+            dayOfWeek: s.day,
+            startTime: s.startTime,
+            endTime: s.endTime,
+          }),
+        );
+        // A new category may already exist even if an item then fails, so the
+        // opener refreshes either way.
+        this.changed = true;
+        forkJoin(calls).subscribe({
+          next: () => {
+            this.notify.success(res.slots.length > 1 ? `Added ${res.slots.length} slots` : 'Item added');
+            this.reload();
+          },
+          error: (err) => {
+            this.notify.fromError(err);
+            this.reload();
+          },
+        });
+      });
+  }
+
+  /** Right-click → Delete: confirm, then remove one slot or every slot of the action. */
+  onItemDelete(req: RoutineDeleteRequest): void {
+    const first = req.items[0];
+    if (!first) return;
+    const many = req.items.length > 1;
+    const when = first.startTime ? ` (${first.startTime}${first.endTime ? '-' + first.endTime : ''})` : '';
+    this.confirm
+      .open({
+        title: many ? 'Delete all slots' : 'Delete slot',
+        message: many
+          ? `Delete “${first.title}” from all ${req.items.length} slots in this routine?\n\nCheck-offs already recorded for them in past weeks are removed too.`
+          : `Delete “${first.title}” on ${DAY_NAMES[first.dayOfWeek]}${when}?\n\nOther days are not touched. Any check-off already recorded for this slot in past weeks is removed too.`,
+        danger: true,
+        confirmText: 'Delete',
+      })
+      .subscribe((ok) => {
+        if (!ok) return;
+        const ids = new Set(req.items.map((it) => it.id));
+        // Remove locally first so the block disappears at once.
+        this.table.update((t) => ({ ...t, items: (t.items ?? []).filter((it) => !ids.has(it.id)) }));
+        this.changed = true;
+        forkJoin(req.items.map((it) => this.api.deleteRoutineItem(this.table().id, it.id))).subscribe({
+          next: () => this.notify.success(many ? `Deleted ${req.items.length} slots` : 'Slot deleted'),
+          error: (err) => {
+            this.notify.fromError(err);
+            this.reload();
+          },
+        });
       });
   }
 

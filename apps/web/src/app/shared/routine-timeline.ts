@@ -1,4 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  ViewContainerRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Overlay, type ConnectedPosition, type OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
+import { MatIconModule } from '@angular/material/icon';
 import {
   DAY_NAMES,
   isWeekend,
@@ -16,6 +31,37 @@ export interface RoutineTimeChange {
   startTime: string;
   /** null keeps an open-ended item open-ended (only an end-edge drag fixes it). */
   endTime: string | null;
+}
+
+/** An empty slot was clicked: where a new item should start. */
+export interface RoutineSlotRequest {
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+}
+
+/** The user asked to delete one item, or every item sharing its name. */
+export interface RoutineDeleteRequest {
+  items: RoutineItem[];
+}
+
+/** The right-click menu's subject. */
+interface ContextMenu {
+  item: RoutineItem;
+  /** other items with the same name and category (the other days of the same action). */
+  others: RoutineItem[];
+  color: string;
+  when: string;
+  dayName: string;
+}
+
+/** The dashed placeholder following the pointer over an empty slot. */
+interface GhostSlot {
+  day: DayOfWeek;
+  start: number;
+  top: number;
+  height: number;
+  label: string;
 }
 
 /** One rendered event block in a day column (Google-Calendar style). */
@@ -51,6 +97,9 @@ interface DayColumn {
 
 const WEEK_ORDER: DayOfWeek[] = [1, 2, 3, 4, 5, 6, 0];
 const SNAP_MIN = 15;
+/** Clicking empty space picks a slot on this grid, like Google Calendar's half-hour cells. */
+const CREATE_SNAP_MIN = 30;
+const CREATE_DURATION = 60;
 const MIN_DURATION = 15;
 const DEFAULT_DURATION = 60;
 const DAY_END = 24 * 60;
@@ -93,6 +142,7 @@ function clamp(v: number, lo: number, hi: number): number {
 @Component({
   selector: 'app-routine-timeline',
   standalone: true,
+  imports: [MatIconModule],
   templateUrl: './routine-timeline.html',
   styleUrl: './routine-timeline.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,6 +150,22 @@ function clamp(v: number, lo: number, hi: number): number {
 export class RoutineTimeline {
   readonly table = input.required<RoutineTable>();
   readonly timeChange = output<RoutineTimeChange>();
+  /** An empty slot was clicked: open the "add item" flow for it. */
+  readonly slotCreate = output<RoutineSlotRequest>();
+  /** "Delete" was chosen in the right-click menu. */
+  readonly itemDelete = output<RoutineDeleteRequest>();
+
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainer = inject(ViewContainerRef);
+  private readonly menuTemplate = viewChild.required<TemplateRef<unknown>>('menuTemplate');
+  private menuRef: OverlayRef | null = null;
+
+  readonly menu = signal<ContextMenu | null>(null);
+  readonly ghost = signal<GhostSlot | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.closeMenu());
+  }
 
   /** Live slot of the block being dragged (render override until drop). */
   private readonly liveEdit = signal<{
@@ -409,5 +475,125 @@ export class RoutineTimeline {
     this.liveEdit.set(null);
     const el = ev.currentTarget as HTMLElement | null;
     if (el?.hasPointerCapture?.(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+  }
+
+  // ---- Adding: click an empty slot (Google Calendar style) ----
+
+  /** Start (minutes) of the half-hour slot under the pointer, within the visible range. */
+  private slotStart(clientY: number, colEl: HTMLElement): number {
+    const [r0, r1] = this.range();
+    const raw = r0 + (clientY - colEl.getBoundingClientRect().top) / PX_PER_MIN;
+    const snapped = Math.floor(raw / CREATE_SNAP_MIN) * CREATE_SNAP_MIN;
+    return clamp(snapped, r0, Math.max(r0, Math.min(r1, DAY_END) - CREATE_SNAP_MIN));
+  }
+
+  onColumnMove(ev: PointerEvent, col: DayColumn): void {
+    // A ghost only makes sense for a mouse hovering empty space, never mid-drag.
+    if (ev.pointerType !== 'mouse' || this.drag || (ev.target as HTMLElement).closest('.rtl2-event')) {
+      if (this.ghost()) this.ghost.set(null);
+      return;
+    }
+    const start = this.slotStart(ev.clientY, ev.currentTarget as HTMLElement);
+    const cur = this.ghost();
+    if (cur && cur.day === col.day && cur.start === start) return;
+    const [r0, r1] = this.range();
+    const end = Math.min(start + CREATE_DURATION, DAY_END - 1);
+    const bodyH = (r1 - r0) * PX_PER_MIN;
+    const top = (start - r0) * PX_PER_MIN;
+    this.ghost.set({
+      day: col.day,
+      start,
+      top,
+      height: Math.max(8, Math.min((end - start) * PX_PER_MIN - 2, bodyH - 1 - top)),
+      label: toHHMM(start) + '–' + toHHMM(end),
+    });
+  }
+
+  onColumnLeave(): void {
+    this.ghost.set(null);
+  }
+
+  onColumnClick(ev: MouseEvent, col: DayColumn): void {
+    // A click that ends a drag lands on the block (pointer capture), not on empty space.
+    if ((ev.target as HTMLElement).closest('.rtl2-event')) return;
+    this.ghost.set(null);
+    const start = this.slotStart(ev.clientY, ev.currentTarget as HTMLElement);
+    this.slotCreate.emit({
+      dayOfWeek: col.day,
+      startTime: toHHMM(start),
+      endTime: toHHMM(Math.min(start + CREATE_DURATION, DAY_END - 1)),
+    });
+  }
+
+  // ---- Deleting: right-click an existing block ----
+
+  /** Other items of the same action: same name and category, on other days or slots. */
+  private siblingsOf(item: RoutineItem): RoutineItem[] {
+    const key = (it: RoutineItem) => it.title.trim().toLowerCase() + '|' + (it.categoryId ?? '');
+    const k = key(item);
+    return (this.table().items ?? []).filter((it) => it.id !== item.id && key(it) === k);
+  }
+
+  onEventContextMenu(ev: MouseEvent, calEvent: CalEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.ghost.set(null);
+    this.closeMenu();
+    this.menu.set({
+      item: calEvent.item,
+      others: this.siblingsOf(calEvent.item),
+      color: calEvent.category?.color ?? 'plain',
+      when: this.timeText(calEvent),
+      dayName: DAY_NAMES[calEvent.item.dayOfWeek] ?? '',
+    });
+
+    // Anchor at the cursor; flip left / up when there is no room, so the menu
+    // never spills off the edge of the screen.
+    const positions: ConnectedPosition[] = [
+      { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'top' },
+      { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+      { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top' },
+      { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'bottom' },
+    ];
+    const ref = this.overlay.create({
+      positionStrategy: this.overlay
+        .position()
+        .flexibleConnectedTo({ x: ev.clientX, y: ev.clientY })
+        .withPositions(positions),
+      scrollStrategy: this.overlay.scrollStrategies.close(),
+      hasBackdrop: true,
+      backdropClass: 'cdk-overlay-transparent-backdrop',
+    });
+    ref.attach(new TemplatePortal(this.menuTemplate(), this.viewContainer));
+    ref.backdropClick().subscribe(() => this.closeMenu());
+    ref.detachments().subscribe(() => this.menu.set(null));
+    ref.keydownEvents().subscribe((e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeMenu();
+      }
+    });
+    // A second right-click (on the backdrop) dismisses instead of opening the browser menu.
+    ref.backdropElement?.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.closeMenu();
+    });
+    this.menuRef = ref;
+    // keyboard users land on the first action
+    setTimeout(() => (ref.overlayElement.querySelector('button') as HTMLElement | null)?.focus());
+  }
+
+  /** Delete just this block, or every slot of the same action. */
+  requestDelete(all: boolean): void {
+    const m = this.menu();
+    if (!m) return;
+    this.closeMenu();
+    this.itemDelete.emit({ items: all ? [m.item, ...m.others] : [m.item] });
+  }
+
+  closeMenu(): void {
+    this.menuRef?.dispose();
+    this.menuRef = null;
+    this.menu.set(null);
   }
 }

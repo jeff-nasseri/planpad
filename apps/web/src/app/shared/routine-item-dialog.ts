@@ -6,7 +6,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { DAY_NAMES_SHORT, isWeekend, type DayOfWeek, type RoutineCategory } from '@planpad/shared';
+import {
+  DAY_NAMES_SHORT,
+  TABLE_ROW_COLORS,
+  isWeekend,
+  type DayOfWeek,
+  type RoutineCategory,
+  type TableRowColor,
+} from '@planpad/shared';
+import { ApiService } from '../core/api.service';
+import { Notify } from './notify';
 
 /**
  * One scheduled slot of an action: a day plus its own start / end time.
@@ -22,9 +31,17 @@ export interface RoutineSlot {
 }
 
 export interface RoutineItemDialogData {
+  /** the routine table the item belongs to (a new category is created in it). */
+  tableId: number;
   tableName: string;
   /** the table's categories (for the category picker). */
   categories: RoutineCategory[];
+  /** a slot to start from when adding, e.g. the empty spot clicked on the week timeline. */
+  prefill?: {
+    day: DayOfWeek;
+    startTime: string;
+    endTime: string;
+  };
   /** present when editing an existing (possibly multi-day) action. */
   edit?: {
     title: string;
@@ -45,6 +62,9 @@ export interface RoutineItemDialogResult {
 // Monday-first display order.
 const DAY_ORDER: DayOfWeek[] = [1, 2, 3, 4, 5, 6, 0];
 const dayRank = (d: number) => (d === 0 ? 7 : d);
+
+/** the category select's value for "create a new one". */
+export const NEW_CATEGORY = '__new__';
 
 interface DraftSlot {
   itemId: number | null;
@@ -187,6 +207,47 @@ interface DraftSlot {
         width: 15px;
         height: 15px;
       }
+      .new-category {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .swatches {
+        display: flex;
+        gap: 10px;
+      }
+      .swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        cursor: pointer;
+        padding: 0;
+        transition: transform 0.12s ease;
+      }
+      .swatch:hover {
+        transform: scale(1.1);
+      }
+      .swatch.selected {
+        border-color: var(--pp-text);
+        box-shadow: 0 0 0 2px var(--pp-surface);
+      }
+      .swatch.sw-amber {
+        background: var(--pp-amber);
+      }
+      .swatch.sw-sage {
+        background: var(--pp-sage);
+      }
+      .swatch.sw-rose {
+        background: var(--pp-level-critical);
+      }
+      .swatch.sw-sky {
+        background: #5b9bd5;
+      }
+      .swatch.sw-violet {
+        background: #8b7cd8;
+      }
       .time-hint {
         font-family: var(--pp-mono);
         font-size: 10.5px;
@@ -205,15 +266,25 @@ interface DraftSlot {
 export class RoutineItemDialog {
   readonly data = inject<RoutineItemDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<RoutineItemDialog, RoutineItemDialogResult>);
+  private readonly api = inject(ApiService);
+  private readonly notify = inject(Notify);
 
   readonly dayOrder = DAY_ORDER;
+  readonly newCategoryValue = NEW_CATEGORY;
+  readonly colors = TABLE_ROW_COLORS;
 
   readonly title = signal(this.data.edit?.title ?? '');
   readonly timeLabel = signal(this.data.edit?.timeLabel ?? '');
-  /** '' means "no category" (selects bind strings). */
+  /** '' means "no category", NEW_CATEGORY means "create one" (selects bind strings). */
   readonly categoryId = signal<string>(
     this.data.edit?.categoryId != null ? String(this.data.edit.categoryId) : '',
   );
+
+  /** the category being created when "+ New category" is picked. */
+  readonly newCategoryName = signal('');
+  readonly newCategoryColor = signal<TableRowColor>('amber');
+  /** true while the new category is being created, so Add can't double-fire. */
+  readonly saving = signal(false);
 
   readonly slots = signal<readonly DraftSlot[]>(this.initialSlots());
 
@@ -229,6 +300,8 @@ export class RoutineItemDialog {
         .sort((a, b) => dayRank(a.day) - dayRank(b.day))
         .map((s) => ({ itemId: s.itemId, day: s.day, start: s.startTime ?? '', end: s.endTime ?? '' }));
     }
+    const pre = this.data.prefill;
+    if (pre) return [{ itemId: null, day: pre.day, start: pre.startTime, end: pre.endTime }];
     return [{ itemId: null, day: 1, start: '', end: '' }];
   }
 
@@ -244,8 +317,15 @@ export class RoutineItemDialog {
     return null;
   });
 
+  readonly creatingCategory = computed(() => this.categoryId() === NEW_CATEGORY);
+
   readonly canSave = computed(
-    () => this.title().trim().length > 0 && this.slots().length > 0 && !this.timeError(),
+    () =>
+      !this.saving() &&
+      this.title().trim().length > 0 &&
+      this.slots().length > 0 &&
+      !this.timeError() &&
+      (!this.creatingCategory() || this.newCategoryName().trim().length > 0),
   );
 
   /** More than one slot → the per-slot copy buttons earn their place. */
@@ -316,10 +396,37 @@ export class RoutineItemDialog {
 
   save(): void {
     if (!this.canSave()) return;
+    if (!this.creatingCategory()) {
+      this.finish(this.categoryId() === '' ? null : Number(this.categoryId()));
+      return;
+    }
+    // "+ New category": reuse a same-named one rather than making a twin,
+    // otherwise create it now so the item can be filed under its real id.
+    const name = this.newCategoryName().trim();
+    const existing = this.data.categories.find(
+      (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
+    );
+    if (existing) {
+      this.finish(existing.id);
+      return;
+    }
+    this.saving.set(true);
+    this.api
+      .createRoutineCategory(this.data.tableId, { name, color: this.newCategoryColor() })
+      .subscribe({
+        next: (cat) => this.finish(cat.id),
+        error: (err) => {
+          this.saving.set(false);
+          this.notify.fromError(err);
+        },
+      });
+  }
+
+  private finish(categoryId: number | null): void {
     this.ref.close({
       title: this.title().trim(),
       timeLabel: this.timeLabel().trim(),
-      categoryId: this.categoryId() === '' ? null : Number(this.categoryId()),
+      categoryId,
       slots: this.slots().map((s) => {
         const start = s.start.trim();
         const end = s.end.trim();

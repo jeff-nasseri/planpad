@@ -54,6 +54,7 @@
 /* day columns */
 .rtl2-col {
   position: relative;
+  cursor: cell;
   border-left: 1px solid var(--pp-border);
   /* No overflow clipping: heights are clamped in TS, and a cross-day drag
      floats the block over the neighbouring column via translateX. */
@@ -187,4 +188,107 @@
   font-size: 10.5px;
   color: var(--pp-faint);
   margin: 10px 2px 0;
+}
+
+/* "+ New" placeholder following the pointer over an empty half-hour slot */
+.rtl2-ghost {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 4px 7px;
+  border: 1px dashed var(--pp-amber);
+  border-radius: 7px;
+  background: var(--pp-amber-tint);
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rtl2-ghost span {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--pp-amber-text);
+  white-space: nowrap;
+}
+.rtl2-ghost span:first-child {
+  font-weight: 700;
+}
+
+/* right-click menu (lives in a CDK overlay) */
+.rtl2-menu {
+  --cat: var(--pp-amber);
+  min-width: 210px;
+  max-width: 300px;
+  padding: 6px;
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 35%);
+}
+.rtl2-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 9px;
+  margin-bottom: 4px;
+  border-bottom: 1px dashed var(--pp-border-dash);
+}
+.rtl2-menu-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+.rtl2-menu-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rtl2-menu-when {
+  flex: none;
+  font-size: 10px;
+  color: var(--pp-faint);
+}
+.rtl2-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.rtl2-menu-item mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+}
+.rtl2-menu-item:hover,
+.rtl2-menu-item:focus-visible {
+  background: var(--pp-hollow);
+  outline: none;
+}
+.rtl2-menu-item.danger,
+.rtl2-menu-item.danger mat-icon {
+  color: var(--pp-level-critical-text);
+}
+.rtl2-menu-item.danger:hover,
+.rtl2-menu-item.danger:focus-visible {
+  background: var(--pp-level-critical-tint);
 }
