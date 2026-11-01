@@ -12,9 +12,11 @@ import {
   type RoutineItemDialogData,
   type RoutineItemDialogResult,
 } from './routine-item-dialog';
+import { saveRoutineGroupEdit } from './routine-group';
 import {
   RoutineTimeline,
   type RoutineDeleteRequest,
+  type RoutineEditRequest,
   type RoutineSlotRequest,
   type RoutineTimeChange,
 } from './routine-timeline';
@@ -43,6 +45,7 @@ export interface RoutineTimelineDialogData {
         [table]="table()"
         (timeChange)="onTimeChange($event)"
         (slotCreate)="onSlotCreate($event)"
+        (itemEdit)="onItemEdit($event)"
         (itemDelete)="onItemDelete($event)"
       />
     </mat-dialog-content>
@@ -143,6 +146,52 @@ export class RoutineTimelineDialog {
         forkJoin(calls).subscribe({
           next: () => {
             this.notify.success(res.slots.length > 1 ? `Added ${res.slots.length} slots` : 'Item added');
+            this.reload();
+          },
+          error: (err) => {
+            this.notify.fromError(err);
+            this.reload();
+          },
+        });
+      });
+  }
+
+  /**
+   * Right-click → Edit item: the same dialog as the Routines page, for the whole
+   * action (every day it runs), so title and category stay consistent across days
+   * while each day keeps its own times.
+   */
+  onItemEdit(req: RoutineEditRequest): void {
+    const first = req.items[0];
+    if (!first) return;
+    const table = this.table();
+    const data: RoutineItemDialogData = {
+      tableId: table.id,
+      tableName: table.name,
+      categories: table.categories ?? [],
+      edit: {
+        title: first.title,
+        timeLabel: first.timeLabel,
+        categoryId: first.categoryId,
+        slots: req.items.map((it) => ({
+          itemId: it.id,
+          day: it.dayOfWeek,
+          startTime: it.startTime,
+          endTime: it.endTime,
+        })),
+      },
+    };
+    this.dialog
+      .open(RoutineItemDialog, { data, width: '520px', autoFocus: false })
+      .afterClosed()
+      .subscribe((res: RoutineItemDialogResult | undefined) => {
+        if (!res) return;
+        // A new category or a partial batch may already have landed, so the
+        // opener refreshes either way.
+        this.changed = true;
+        saveRoutineGroupEdit(this.api, table.id, req.items, res).subscribe({
+          next: () => {
+            this.notify.success('Item updated');
             this.reload();
           },
           error: (err) => {

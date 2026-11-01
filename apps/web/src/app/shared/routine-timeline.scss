@@ -259,6 +259,12 @@
   font-size: 10px;
   color: var(--pp-faint);
 }
+.rtl2-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--pp-border);
+  opacity: 0.7;
+}
 .rtl2-menu-item {
   display: flex;
   align-items: center;

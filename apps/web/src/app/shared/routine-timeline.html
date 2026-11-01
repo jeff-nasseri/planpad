@@ -73,7 +73,7 @@
     </p>
   }
   <p class="rtl2-note mono">
-    Click an empty slot to add an item · right-click a block to delete it · drag a block to move it ·
+    Click an empty slot to add an item · right-click a block to edit or delete it · drag a block to move it ·
     drag its top / bottom edge to change start / end · snaps to 15 min. Changes save automatically.
   </p>
 </div>
@@ -87,6 +87,11 @@
         <span class="rtl2-menu-title">{{ m.item.title }}</span>
         <span class="rtl2-menu-when mono">{{ m.when }}</span>
       </div>
+      <button type="button" role="menuitem" class="rtl2-menu-item" (click)="requestEdit()">
+        <mat-icon>edit</mat-icon>
+        <span>Edit item</span>
+      </button>
+      <div class="rtl2-menu-sep" role="separator"></div>
       <button type="button" role="menuitem" class="rtl2-menu-item danger" (click)="requestDelete(false)">
         <mat-icon>delete</mat-icon>
         <span>Delete {{ m.dayName }}</span>

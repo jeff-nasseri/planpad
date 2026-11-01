@@ -31,6 +31,7 @@ import {
   type RoutineItemDialogData,
   type RoutineItemDialogResult,
 } from '../../shared/routine-item-dialog';
+import { routineGroupKey, saveRoutineGroupEdit } from '../../shared/routine-group';
 
 /** Order-by modes for the routines list; 'custom' is the drag-and-drop order. */
 type RoutineSort = 'custom' | 'name' | 'newest' | 'oldest';
@@ -204,9 +205,7 @@ export class Routines {
     const map = new Map<string, ItemGroup>();
     const order: string[] = [];
     for (const it of items) {
-      // Times are deliberately NOT part of the key: one action groups all its
-      // days even when each day runs at a different time.
-      const key = JSON.stringify([it.title, it.timeLabel, it.categoryId ?? null]);
+      const key = routineGroupKey(it);
       let group = map.get(key);
       if (!group) {
         group = {
@@ -489,31 +488,7 @@ export class Routines {
       .afterClosed()
       .subscribe((res: RoutineItemDialogResult | undefined) => {
         if (!res) return;
-        // Keyed on item id — never on day — so a day holding two slots edits
-        // exactly the rows the user saw, and only removed slots are deleted.
-        const existingIds = new Set(group.items.map((it) => it.id));
-        const keptIds = new Set(
-          res.slots.filter((s) => s.itemId != null && existingIds.has(s.itemId)).map((s) => s.itemId!),
-        );
-        const calls = [
-          ...res.slots.map((slot) => {
-            const payload = {
-              title: res.title,
-              timeLabel: res.timeLabel,
-              categoryId: res.categoryId,
-              dayOfWeek: slot.day,
-              startTime: slot.startTime,
-              endTime: slot.endTime,
-            };
-            return slot.itemId != null && existingIds.has(slot.itemId)
-              ? this.api.updateRoutineItem(table.id, slot.itemId, payload)
-              : this.api.addRoutineItem(table.id, payload);
-          }),
-          ...group.items
-            .filter((it) => !keptIds.has(it.id))
-            .map((it) => this.api.deleteRoutineItem(table.id, it.id)),
-        ];
-        forkJoin(calls).subscribe({
+        saveRoutineGroupEdit(this.api, table.id, group.items, res).subscribe({
           next: () => {
             this.notify.success('Item updated');
             this.load();

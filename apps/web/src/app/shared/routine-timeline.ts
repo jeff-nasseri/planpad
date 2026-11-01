@@ -14,6 +14,7 @@ import {
 import { Overlay, type ConnectedPosition, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { MatIconModule } from '@angular/material/icon';
+import { routineGroupKey } from './routine-group';
 import {
   DAY_NAMES,
   isWeekend,
@@ -42,6 +43,11 @@ export interface RoutineSlotRequest {
 
 /** The user asked to delete one item, or every item sharing its name. */
 export interface RoutineDeleteRequest {
+  items: RoutineItem[];
+}
+
+/** The user asked to edit an action: the right-clicked item plus its other days. */
+export interface RoutineEditRequest {
   items: RoutineItem[];
 }
 
@@ -154,6 +160,8 @@ export class RoutineTimeline {
   readonly slotCreate = output<RoutineSlotRequest>();
   /** "Delete" was chosen in the right-click menu. */
   readonly itemDelete = output<RoutineDeleteRequest>();
+  /** "Edit item" was chosen in the right-click menu. */
+  readonly itemEdit = output<RoutineEditRequest>();
 
   private readonly overlay = inject(Overlay);
   private readonly viewContainer = inject(ViewContainerRef);
@@ -527,11 +535,10 @@ export class RoutineTimeline {
 
   // ---- Deleting: right-click an existing block ----
 
-  /** Other items of the same action: same name and category, on other days or slots. */
+  /** Other items of the same action (as the Routines page groups them): other days or slots. */
   private siblingsOf(item: RoutineItem): RoutineItem[] {
-    const key = (it: RoutineItem) => it.title.trim().toLowerCase() + '|' + (it.categoryId ?? '');
-    const k = key(item);
-    return (this.table().items ?? []).filter((it) => it.id !== item.id && key(it) === k);
+    const k = routineGroupKey(item);
+    return (this.table().items ?? []).filter((it) => it.id !== item.id && routineGroupKey(it) === k);
   }
 
   onEventContextMenu(ev: MouseEvent, calEvent: CalEvent): void {
@@ -581,6 +588,14 @@ export class RoutineTimeline {
     this.menuRef = ref;
     // keyboard users land on the first action
     setTimeout(() => (ref.overlayElement.querySelector('button') as HTMLElement | null)?.focus());
+  }
+
+  /** Edit the whole action the block belongs to, in the same dialog as the Routines page. */
+  requestEdit(): void {
+    const m = this.menu();
+    if (!m) return;
+    this.closeMenu();
+    this.itemEdit.emit({ items: [m.item, ...m.others] });
   }
 
   /** Delete just this block, or every slot of the same action. */
