@@ -23,7 +23,7 @@ The age counter runs entirely in your browser. A one-second timer keeps the curr
 3. Look at "Life in years" next to it. It draws 100 small cells, one per year of a hundred-year life. Years you have lived are filled amber, the current year is partially filled in proportion to how far through it you are, and the rest are hollow. A line above states the exact figure, for example "34.5 of 100 years lived · 35%".
 4. Check "Overall routine completion". The percentage and progress bar cover every generated week, and a note below tells you how many weeks exist.
 5. Use the "Shortcuts" card. "Current week" opens this week's planning page when a week covering today exists; when none does, it opens the [Timeline](timeline.md) instead, labelled "NO WEEK YET". "Current month costs" and the total tile beside it both open the current month on the [Costs](costs.md) page; the tile shows the month's spending as euro and dollar totals.
-6. Review the "Habits" card. It names this month's habit table and lists each habit with its current streak, a progress bar and a completion percentage. Below, a TREND row shows the completion rate of up to the last six months ("AUG 26 64%") with the change against the previous month in points. "Open habits" takes you to the full [Habits](habits.md) page.
+6. Review the "Habits" card. It names the habit table whose date range includes today (the most recently started one when several do) and lists each habit with its current streak, a progress bar and a completion percentage. Below, a TREND row shows the completion rate of up to the last six habit tables, oldest first and labelled by start date ("1 NOV 26 64%", with the table's name and range in the tooltip), with the change against the previous table in points. "Open habits" takes you to the full [Habits](habits.md) page.
 7. Scan the "Activity overview". It is a GitHub-style heatmap of the current year, one square per day, shaded amber by that day's routine completion. Hover a square for its date and done count, or click it to see a summary line ("Saturday, 21 June 2026 · 3/5 routine items · 60%") with an "Open week" button when the day belongs to a generated week.
 8. Finish with the "At a glance" tiles. Each is a counter that doubles as a link: Weeks and Notes open the Timeline, Routines opens [Routines](routines.md), To do and Done open the Backlog, and Ideas and Pages open their own sections.
 
@@ -35,8 +35,8 @@ There is also a "Current week" button in the page header, next to the headline, 
 - Overall completion shows 0% until at least one week has routine items to count.
 - The current cost month is determined in UTC, matching the rest of the app's date handling.
 - A month with no spending shows its total as €0.00; otherwise only the currencies you actually spent in appear.
-- Habit streaks of three days or more are highlighted. A habit's rate counts done days against the days of the month that have elapsed so far, not the whole month.
-- The Habits card shows a hint instead of rows when this month's table has no habits, and tells you to create a table in Habits when none is assigned to the month.
+- Habit streaks of three days or more are highlighted. A habit's rate counts done days against the days of the table's range that have elapsed so far, not the whole range.
+- The Habits card shows a hint instead of rows when the running table has no habits, and tells you to create a table in Habits when no table's range includes today.
 - Heatmap squares with no routine data stay hollow; the deeper the amber, the higher that day's completion rate.
 - The heatmap always shows the calendar year you are currently in, and scrolls sideways on narrow screens.
 - The habit and activity cards are optional: if their data fails to load, the rest of the Dashboard still renders.

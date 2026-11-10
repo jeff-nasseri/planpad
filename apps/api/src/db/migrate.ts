@@ -231,8 +231,8 @@ CREATE TABLE IF NOT EXISTS cost_actual (
 CREATE TABLE IF NOT EXISTS habit_table (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT    NOT NULL,
-  year       INTEGER,
-  month      INTEGER,
+  start_date TEXT,
+  end_date   TEXT,
   created_at TEXT    NOT NULL
 );
 
@@ -279,8 +279,6 @@ CREATE INDEX IF NOT EXISTS idx_month_cost_ym   ON month_cost(year, month);
 CREATE INDEX IF NOT EXISTS idx_cost_actual_ym  ON cost_actual(year, month, cost_item_id);
 CREATE INDEX IF NOT EXISTS idx_habit_item_tbl  ON habit_item(habit_table_id);
 CREATE INDEX IF NOT EXISTS idx_habit_check_dt  ON habit_check(habit_item_id, date);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_table_month
-  ON habit_table(year, month) WHERE year IS NOT NULL AND month IS NOT NULL;
 -- leftmost cost_item_id so the FK cascade on cost_item deletes can use an index
 CREATE INDEX IF NOT EXISTS idx_cost_actual_item ON cost_actual(cost_item_id);
 
@@ -370,6 +368,27 @@ export function migrate(): void {
 /** Add columns introduced after the initial schema (for existing databases). */
 function ensureColumns(): void {
   const db = getDb();
+
+  // Habit tables used to track one month (year + month, one table per month).
+  // They now track a date range: add the columns, turn each existing month into
+  // its first-to-last-day range once, and drop the one-table-per-month index.
+  // The old year / month columns stay in old databases, unused.
+  const habitCols = (db.prepare('PRAGMA table_info(habit_table)').all() as Array<{ name: string }>).map(
+    (c) => c.name,
+  );
+  if (!habitCols.includes('start_date')) {
+    db.exec('ALTER TABLE habit_table ADD COLUMN start_date TEXT');
+    db.exec('ALTER TABLE habit_table ADD COLUMN end_date TEXT');
+    if (habitCols.includes('year') && habitCols.includes('month')) {
+      db.exec(
+        `UPDATE habit_table
+            SET start_date = printf('%04d-%02d-01', year, month),
+                end_date   = date(printf('%04d-%02d-01', year, month), '+1 month', '-1 day')
+          WHERE year IS NOT NULL AND month IS NOT NULL`,
+      );
+    }
+  }
+  db.exec('DROP INDEX IF EXISTS idx_habit_table_month');
   const cols = (db.prepare('PRAGMA table_info(app_user)').all() as Array<{ name: string }>).map(
     (c) => c.name,
   );

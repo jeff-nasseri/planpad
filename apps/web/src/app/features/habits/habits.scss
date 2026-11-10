@@ -4,6 +4,7 @@
 
 .create-row {
   display: flex;
+  align-items: flex-end;
   gap: 10px;
   margin-bottom: 8px;
 }
@@ -15,9 +16,21 @@
 .create-row .pp-input:first-child {
   flex: 1;
 }
-.month-input {
-  width: 168px;
+/* a date picker with a small caption above it */
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   flex: none;
+}
+.date-lbl {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--pp-faint);
+  padding-left: 2px;
+}
+.date-input {
+  width: 152px;
 }
 
 .habit-card {
@@ -31,7 +44,7 @@
 
 .table-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
 }
 .table-name {
@@ -54,7 +67,7 @@
   border-color: var(--pp-amber);
   background: var(--pp-hollow);
 }
-.month-line {
+.range-line {
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--pp-faint);
@@ -227,8 +240,32 @@ th.col-day.today .dom {
 @media (max-width: 640px) {
   .create-row {
     flex-direction: column;
+    align-items: stretch;
   }
-  .month-input {
+  .date-input {
     width: 100%;
+  }
+
+  /* table card header: name + bin on the first row, the two dates share the second */
+  .table-head {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .table-head .pp-spacer {
+    display: none;
+  }
+  .table-name {
+    order: 1;
+    /* the whole row minus the bin and the gap, so the dates always wrap below */
+    flex: 1 1 calc(100% - 50px);
+    min-width: 0;
+  }
+  .table-head > button {
+    order: 2;
+  }
+  .table-head .date-field {
+    order: 3;
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
   }
 }

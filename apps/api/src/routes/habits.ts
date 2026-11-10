@@ -10,12 +10,14 @@ import { getDb } from '../db/connection';
 import { requireAuth } from '../auth/middleware';
 import { mapHabitItem, mapHabitTable } from '../db/mappers';
 import { nowIso } from '../util/time';
+import { dayDiff, habitRangeProblem } from '../util/habitRange';
 import { asyncHandler, badRequest, intParam, notFound } from '../util/http';
 
 const tableSchema = z.object({
   name: z.string().min(1).max(120),
-  year: z.number().int().min(1970).max(2100).nullable().optional(),
-  month: z.number().int().min(1).max(12).nullable().optional(),
+  // shape and calendar validity are checked together in assertRange
+  startDate: z.string().nullable().optional(),
+  endDate: z.string().nullable().optional(),
 });
 
 const itemSchema = z.object({
@@ -38,23 +40,22 @@ const addDays = (isoDate: string, n: number): string => {
 };
 
 /**
- * The weekly grids (Mon → Sun) covering one month: the first week starts on
- * the Monday on or before the 1st, the last one covers the month's final day.
+ * The weekly grids (Mon → Sun) covering a date range: the first week starts on
+ * the Monday on or before the start date, the last one contains the end date.
+ * Days of those weeks outside the range are marked so the grid can disable them.
  */
-function weeksOfMonth(year: number, month: number): HabitWeek[] {
-  const first = new Date(Date.UTC(year, month - 1, 1));
-  const last = new Date(Date.UTC(year, month, 0));
-  const lastIso = iso(last);
-  // getUTCDay: 0=Sun..6=Sat — back up to Monday.
+function weeksOfRange(startDate: string, endDate: string): HabitWeek[] {
+  const first = new Date(`${startDate}T00:00:00Z`);
+  // getUTCDay: 0=Sun..6=Sat, back up to Monday.
   const backToMonday = (first.getUTCDay() + 6) % 7;
-  let cursor = addDays(iso(first), -backToMonday);
+  let cursor = addDays(startDate, -backToMonday);
 
   const weeks: HabitWeek[] = [];
   let index = 1;
-  while (cursor <= lastIso) {
+  while (cursor <= endDate) {
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(cursor, i);
-      return { date, inMonth: date.slice(0, 7) === lastIso.slice(0, 7) };
+      return { date, inRange: date >= startDate && date <= endDate };
     });
     weeks.push({ index, startDate: days[0].date, endDate: days[6].date, days });
     cursor = addDays(cursor, 7);
@@ -78,7 +79,7 @@ function loadTable(id: number): HabitTable {
 function buildDetail(id: number): HabitTableDetail {
   const db = getDb();
   const table = loadTable(id);
-  const weeks = table.year != null && table.month != null ? weeksOfMonth(table.year, table.month) : [];
+  const weeks = table.startDate && table.endDate ? weeksOfRange(table.startDate, table.endDate) : [];
   const checkRows = db
     .prepare(
       `SELECT habit_item_id, date FROM habit_check
@@ -90,15 +91,10 @@ function buildDetail(id: number): HabitTableDetail {
   return { table, items: table.items ?? [], weeks, checks };
 }
 
-/** 409-style guard: one habit table per month. */
-function assertMonthFree(year: number | null, month: number | null, selfId?: number): void {
-  if (year == null || month == null) return;
-  const hit: any = getDb()
-    .prepare('SELECT id FROM habit_table WHERE year = ? AND month = ?')
-    .get(year, month);
-  if (hit && hit.id !== selfId) {
-    throw badRequest('That month already has a habit table');
-  }
+/** 400 unless the range is both-or-neither, real dates, ordered, and not too long. */
+function assertRange(start: string | null, end: string | null): void {
+  const problem = habitRangeProblem(start, end);
+  if (problem) throw badRequest(problem);
 }
 
 export function habitsRouter(): Router {
@@ -112,7 +108,7 @@ export function habitsRouter(): Router {
     asyncHandler((_req, res) => {
       const db = getDb();
       const tables = db
-        .prepare('SELECT id FROM habit_table ORDER BY year IS NULL, year DESC, month DESC, id DESC')
+        .prepare('SELECT id FROM habit_table ORDER BY start_date IS NULL, start_date DESC, id DESC')
         .all() as any[];
       res.json(tables.map((t) => buildDetail(t.id)));
     }),
@@ -137,13 +133,12 @@ export function habitsRouter(): Router {
     '/',
     asyncHandler((req, res) => {
       const body = tableSchema.parse(req.body);
-      const year = body.year ?? null;
-      const month = body.month ?? null;
-      if ((year == null) !== (month == null)) throw badRequest('year and month must be set together');
-      assertMonthFree(year, month);
+      const startDate = body.startDate ?? null;
+      const endDate = body.endDate ?? null;
+      assertRange(startDate, endDate);
       const info = getDb()
-        .prepare('INSERT INTO habit_table (name, year, month, created_at) VALUES (?, ?, ?, ?)')
-        .run(body.name, year, month, nowIso());
+        .prepare('INSERT INTO habit_table (name, start_date, end_date, created_at) VALUES (?, ?, ?, ?)')
+        .run(body.name, startDate, endDate, nowIso());
       res.status(201).json(loadTable(Number(info.lastInsertRowid)));
     }),
   );
@@ -156,14 +151,15 @@ export function habitsRouter(): Router {
       const row: any = db.prepare('SELECT * FROM habit_table WHERE id = ?').get(id);
       if (!row) throw notFound('Habit table');
       const body = tableSchema.partial().parse(req.body);
-      const year = body.year === undefined ? row.year : body.year;
-      const month = body.month === undefined ? row.month : body.month;
-      if ((year == null) !== (month == null)) throw badRequest('year and month must be set together');
-      assertMonthFree(year, month, id);
-      db.prepare('UPDATE habit_table SET name = ?, year = ?, month = ? WHERE id = ?').run(
+      const startDate = body.startDate === undefined ? row.start_date : body.startDate;
+      const endDate = body.endDate === undefined ? row.end_date : body.endDate;
+      assertRange(startDate, endDate);
+      // Ticks outside a shrunken range are kept (just hidden and not counted),
+      // so widening the range again brings them back.
+      db.prepare('UPDATE habit_table SET name = ?, start_date = ?, end_date = ? WHERE id = ?').run(
         body.name ?? row.name,
-        year,
-        month,
+        startDate,
+        endDate,
         id,
       );
       res.json(loadTable(id));
@@ -252,10 +248,11 @@ export function habitsRouter(): Router {
         .prepare('SELECT id FROM habit_item WHERE id = ? AND habit_table_id = ?')
         .get(body.habitItemId, tableId);
       if (!item) throw badRequest('Habit does not belong to this table');
-      // Only days of the assigned month count — the grid disables the rest.
-      if (table.year == null || table.month == null) throw badRequest('Assign the table to a month first');
-      const prefix = `${String(table.year).padStart(4, '0')}-${String(table.month).padStart(2, '0')}`;
-      if (!body.date.startsWith(prefix)) throw badRequest("Date is outside the table's month");
+      // Only days inside the table's range count — the grid disables the rest.
+      if (!table.start_date || !table.end_date) throw badRequest('Give the table a start and end date first');
+      if (body.date < table.start_date || body.date > table.end_date) {
+        throw badRequest("Date is outside the table's range");
+      }
       // The regex only checks shape — reject impossible dates like Feb 31.
       const parsed = new Date(`${body.date}T00:00:00Z`);
       if (Number.isNaN(parsed.getTime()) || iso(parsed) !== body.date) {
@@ -278,105 +275,98 @@ export function habitsRouter(): Router {
 }
 
 /**
- * Completion rate of one table's month: done checks / (items × countable days).
- * null when there is nothing to rate yet — a month that hasn't started, or a
- * table with no habits — so those never show up as a misleading hard 0%.
+ * Completion rate of one table's range so far: done checks / (habits x elapsed
+ * days). null when there is nothing to rate yet: a range that hasn't started,
+ * or a table with no habits, so those never show up as a misleading hard 0%.
  */
-function monthRate(
+function rangeRate(
   db: ReturnType<typeof getDb>,
   tableId: number,
-  year: number,
-  month: number,
+  start: string,
+  end: string,
   todayIso: string,
 ): number | null {
   const items = db.prepare('SELECT COUNT(*) AS n FROM habit_item WHERE habit_table_id = ?').get(tableId) as {
     n: number;
   };
   if (items.n === 0) return null;
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const monthEnd = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
-  // For the running month only elapsed days count against you.
-  const cap = todayIso < monthEnd ? todayIso : monthEnd;
-  const monthStart = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`;
-  if (cap < monthStart) return null;
-  const elapsed = Number(cap.slice(8, 10));
+  // For a running range only elapsed days count against you.
+  const cap = todayIso < end ? todayIso : end;
+  if (cap < start) return null;
+  const elapsed = dayDiff(start, cap) + 1;
   const done = db
     .prepare(
       `SELECT COUNT(*) AS n FROM habit_check
         WHERE habit_item_id IN (SELECT id FROM habit_item WHERE habit_table_id = ?)
           AND date >= ? AND date <= ?`,
     )
-    .get(tableId, monthStart, cap) as { n: number };
+    .get(tableId, start, cap) as { n: number };
   return Math.min(1, done.n / (items.n * elapsed));
 }
 
 export function buildAnalytics(): HabitAnalytics {
   const db = getDb();
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth() + 1;
-  const todayIso = now.toISOString().slice(0, 10);
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   const assigned = db
-    .prepare('SELECT * FROM habit_table WHERE year IS NOT NULL AND month IS NOT NULL ORDER BY year, month')
+    .prepare('SELECT * FROM habit_table WHERE start_date IS NOT NULL AND end_date IS NOT NULL ORDER BY start_date, id')
     .all() as any[];
 
-  const months = assigned
-    .map((t) => ({ t, rate: monthRate(db, t.id, t.year, t.month, todayIso) }))
+  const ranges = assigned
+    .map((t) => ({ t, rate: rangeRate(db, t.id, t.start_date, t.end_date, todayIso) }))
     .filter((x): x is { t: any; rate: number } => x.rate != null)
     .map((x) => ({
-      year: x.t.year as number,
-      month: x.t.month as number,
+      tableId: x.t.id as number,
+      name: x.t.name as string,
+      startDate: x.t.start_date as string,
+      endDate: x.t.end_date as string,
       rate: Math.round(x.rate * 1000) / 1000,
     }));
 
-  const currentTable = assigned.find((t) => t.year === year && t.month === month);
+  // The table running today; when ranges overlap, the one that started last.
+  const currentTable = [...assigned]
+    .filter((t) => t.start_date <= todayIso && todayIso <= t.end_date)
+    .sort((a, b) => (a.start_date === b.start_date ? b.id - a.id : a.start_date < b.start_date ? 1 : -1))[0];
   let current: HabitAnalytics['current'] = null;
   if (currentTable) {
+    const start: string = currentTable.start_date;
+    const end: string = currentTable.end_date;
     const items = db
       .prepare('SELECT * FROM habit_item WHERE habit_table_id = ? ORDER BY sort_order, id')
       .all(currentTable.id)
       .map(mapHabitItem);
-    const monthStart = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`;
-    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    const monthEnd = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
-    const elapsed = Number(todayIso.slice(8, 10));
+    const elapsed = dayDiff(start, todayIso) + 1;
     current = {
       tableId: currentTable.id,
       name: currentTable.name,
-      year,
-      month,
+      startDate: start,
+      endDate: end,
       habits: items.map((item) => {
         const done = db
           .prepare('SELECT COUNT(*) AS n FROM habit_check WHERE habit_item_id = ? AND date >= ? AND date <= ?')
-          .get(item.id, monthStart, todayIso) as { n: number };
+          .get(item.id, start, todayIso) as { n: number };
         // Streak: walk back day by day from today; an unchecked today doesn't
         // break it yet (the day isn't over), it just doesn't count. Bounded to
-        // the table's month, so checks left over from a re-assigned month can
+        // the table's range, so ticks left over from an earlier range can
         // never inflate it.
         const dates = new Set(
           (
             db
               .prepare('SELECT date FROM habit_check WHERE habit_item_id = ? AND date >= ? AND date <= ?')
-              .all(item.id, monthStart, monthEnd) as Array<{ date: string }>
+              .all(item.id, start, end) as Array<{ date: string }>
           ).map((r) => r.date),
         );
         let streak = 0;
         let cursor = todayIso;
         if (!dates.has(cursor)) cursor = addDays(cursor, -1);
-        while (dates.has(cursor)) {
+        while (dates.has(cursor) && cursor >= start) {
           streak++;
           cursor = addDays(cursor, -1);
         }
-        return {
-          id: item.id,
-          title: item.title,
-          rate: elapsed > 0 ? Math.min(1, done.n / elapsed) : 0,
-          streak,
-        };
+        return { id: item.id, title: item.title, rate: Math.min(1, done.n / elapsed), streak };
       }),
     };
   }
 
-  return { current, months };
+  return { current, ranges };
 }

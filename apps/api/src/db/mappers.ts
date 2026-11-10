@@ -89,8 +89,8 @@ export const mapGoal = (r: Row): Goal => ({
 export const mapHabitTable = (r: Row): HabitTable => ({
   id: r.id,
   name: r.name,
-  year: r.year ?? null,
-  month: r.month ?? null,
+  startDate: r.start_date ?? null,
+  endDate: r.end_date ?? null,
   createdAt: r.created_at,
 });
 

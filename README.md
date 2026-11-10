@@ -17,8 +17,9 @@ Your data lives in one SQLite file on your own machine.
   or duplicate a whole table. The done/not state is tracked per week, not on the
   schema. A Google-Calendar-style week view lets you drag events to move or resize
   them, including across days.
-- **Habits**: monthly tables of daily-checked habits, unfolding into weekly grids,
-  with dashboard analytics (completion rate, streaks, month-over-month trend).
+- **Habits**: tables of daily-checked habits that each track a start-to-end date
+  range, unfolding into weekly grids, with dashboard analytics (completion rate,
+  streaks, trend across tables).
 - **Goals**: life goals with a start date, an estimation (days / weeks / months /
   years) and a progress percentage. A time-based roadmap draws every goal as a dot on
   its target date; reaching 100% moves it to the Achievements list.

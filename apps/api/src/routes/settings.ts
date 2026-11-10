@@ -4,6 +4,7 @@ import { ABOUT, EXPORT_VERSION, type DatabaseExport, type ImportResult } from '@
 import { getDb } from '../db/connection';
 import { DATA_TABLES, EXPORT_TABLES, IMPORT_TABLES } from '../db/migrate';
 import { goalEndDate } from '../db/mappers';
+import { habitRangeProblem } from '../util/habitRange';
 import { requireAuth } from '../auth/middleware';
 import { nowIso } from '../util/time';
 import { isValidDate } from '../util/weeks';
@@ -26,6 +27,10 @@ function columnsOf(table: string): string[] {
  * be able to plant a row the API can no longer render.
  */
 function rowProblem(table: string, row: Record<string, unknown>): string | null {
+  if (table === 'habit_table') {
+    const problem = habitRangeProblem(row['start_date'] ?? null, row['end_date'] ?? null);
+    return problem ? 'start_date / end_date: ' + problem : null;
+  }
   if (table !== 'goal') return null;
   if (typeof row['start_date'] !== 'string' || !isValidDate(row['start_date'])) return 'start_date must be YYYY-MM-DD';
   const days = row['estimation_days'];
@@ -40,6 +45,21 @@ function rowProblem(table: string, row: Record<string, unknown>): string | null 
     return 'percent must be an integer between 0 and 100';
   }
   return null;
+}
+
+/**
+ * Exports from before date ranges tracked a whole month (year + month): turn
+ * that month into its first-to-last-day range so the table keeps its place.
+ */
+function legacyHabitRange(table: string, row: Record<string, unknown>): void {
+  if (table !== 'habit_table' || 'start_date' in row || !('year' in row) || !('month' in row)) return;
+  const y = Number(row['year']);
+  const m = Number(row['month']);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return;
+  const pad = (n: number, w: number) => String(n).padStart(w, '0');
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  row['start_date'] = pad(y, 4) + '-' + pad(m, 2) + '-01';
+  row['end_date'] = pad(y, 4) + '-' + pad(m, 2) + '-' + pad(lastDay, 2);
 }
 
 export function settingsRouter(): Router {
@@ -95,6 +115,7 @@ export function settingsRouter(): Router {
             const cols = columnsOf(t);
             const rows = data.tables[t] ?? [];
             for (const [i, row] of rows.entries()) {
+              legacyHabitRange(t, row);
               const problem = rowProblem(t, row);
               if (problem) throw badRequest(`Invalid export file: ${t} row ${i + 1}: ${problem}`);
               // Older exports predate the time_exact → start_time rename.

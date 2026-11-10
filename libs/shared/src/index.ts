@@ -708,25 +708,29 @@ export interface GoalInput {
 }
 
 /* ------------------------------------------------------------------ */
-/* Habits: monthly tables of daily-checked habit items                */
+/* Habits: date-range tables of daily-checked habit items             */
 /* ------------------------------------------------------------------ */
 
-/** A monthly habit table — maps to one month of the timeline. */
+/** The longest range one habit table can track (inclusive of both ends). */
+export const HABIT_MAX_SPAN_DAYS = 366;
+
+/** A habit table: tracks one date range, shown as weekly tick grids. */
 export interface HabitTable {
   id: number;
   name: string;
-  /** the month this table tracks, or null while unassigned. */
-  year: number | null;
-  /** 1-12, or null while unassigned. */
-  month: number | null;
+  /** first day the table tracks, YYYY-MM-DD, or null while it has no range. */
+  startDate: string | null;
+  /** last day the table tracks (inclusive), YYYY-MM-DD, or null while it has no range. */
+  endDate: string | null;
   createdAt: string;
   items?: HabitItem[];
 }
 
+/** startDate and endDate are always set together (or both null). */
 export interface HabitTableInput {
   name: string;
-  year?: number | null;
-  month?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export interface HabitItem {
@@ -745,11 +749,11 @@ export interface HabitItemInput {
 /** One day cell of a habit week grid. */
 export interface HabitDay {
   date: string; // YYYY-MM-DD
-  /** false for leading/trailing days that belong to the neighbouring month. */
-  inMonth: boolean;
+  /** false for leading/trailing days of the week that fall outside the table's range. */
+  inRange: boolean;
 }
 
-/** One of the weekly grids covering the table's month (Mon → Sun). */
+/** One of the weekly grids covering the table's range (Mon → Sun). */
 export interface HabitWeek {
   index: number;
   startDate: string;
@@ -760,7 +764,7 @@ export interface HabitWeek {
 export interface HabitTableDetail {
   table: HabitTable;
   items: HabitItem[];
-  /** weekly grids covering the assigned month (empty while unassigned). */
+  /** weekly grids covering the table's range (empty while it has none). */
   weeks: HabitWeek[];
   /** done marks: habit item id -> dates checked. */
   checks: Record<number, string[]>;
@@ -772,24 +776,25 @@ export interface SetHabitCheckRequest {
   done: boolean;
 }
 
-/** Dashboard analytics for the current month's habit table. */
+/** Dashboard analytics: the habit table running today, and a trend across tables. */
 export interface HabitAnalytics {
+  /** the table whose range includes today (the most recently started when several do). */
   current: {
     tableId: number;
     name: string;
-    year: number;
-    month: number;
+    startDate: string;
+    endDate: string;
     habits: Array<{
       id: number;
       title: string;
-      /** done days / elapsed days of the month, 0..1. */
+      /** done days / elapsed days of the range so far, 0..1. */
       rate: number;
       /** consecutive done days ending today (or yesterday when today is unchecked). */
       streak: number;
     }>;
   } | null;
-  /** completion rate per assigned month, oldest first (for the trend). */
-  months: Array<{ year: number; month: number; rate: number }>;
+  /** completion rate per table that has something to measure, oldest start first (for the trend). */
+  ranges: Array<{ tableId: number; name: string; startDate: string; endDate: string; rate: number }>;
 }
 
 /* ------------------------------------------------------------------ */

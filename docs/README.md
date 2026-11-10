@@ -13,7 +13,7 @@ to use it.
 - [Dashboard](dashboard.md) — the life overview: live age, completion, shortcuts.
 - [Routines](routines.md) — reusable weekly schemas and the drag-and-drop week calendar.
 - [Timeline and weeks](timeline-weeks.md) — generated weeks, checklists, reports, notes.
-- [Habits](habits.md) — monthly habit grids with streaks and analytics.
+- [Habits](habits.md) — habit tables over a date range, with streaks and analytics.
 - [Goals](goals.md) — life goals on a time roadmap, with achievements.
 - [Costs](costs.md) — monthly cost planning, predicted vs actual, charts.
 - [Backlog and ideas](backlog-ideas.md) — the kanban and the idea board.

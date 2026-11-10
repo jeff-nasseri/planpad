@@ -20,6 +20,37 @@ import { Notify } from '../../shared/notify';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** First / last day (YYYY-MM-DD) of a "YYYY-MM" month. */
+function monthStart(ym: string): string {
+  return `${ym}-01`;
+}
+function monthEnd(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return `${ym}-${pad2(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+}
+
+function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Whole days from a to b (YYYY-MM-DD); negative when b is earlier. */
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+/** "9 Nov 2026" */
+function prettyDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTH_NAMES[m - 1].slice(0, 3)} ${y}`;
+}
+
+/** "9 NOV" */
+function shortDay(iso: string): string {
+  return `${Number(iso.slice(8, 10))} ${MONTH_NAMES[Number(iso.slice(5, 7)) - 1].slice(0, 3).toUpperCase()}`;
+}
+
 /**
  * Habit tables: monthly grids of daily-checked habits. A table maps to one
  * month of the timeline and unfolds into the weekly grids covering it — days
@@ -50,8 +81,9 @@ export class Habits {
   readonly loading = signal(true);
 
   readonly newName = signal('');
-  /** "YYYY-MM" from the native month input; defaults to the current month. */
-  readonly newMonth = signal(new Date().toISOString().slice(0, 7));
+  /** The range the new table will track; defaults to the current month. */
+  readonly newStart = signal(monthStart(new Date().toISOString().slice(0, 7)));
+  readonly newEnd = signal(monthEnd(new Date().toISOString().slice(0, 7)));
 
   /** per-table draft for the "add habit" input. */
   readonly newItemTitle = signal<Readonly<Record<number, string>>>({});
@@ -61,13 +93,19 @@ export class Habits {
     initialValue: this.route.snapshot.queryParamMap,
   });
 
-  /** table highlighted because the Timeline linked here for its month. */
-  readonly highlightId = computed<number | null>(() => {
+  /** tables highlighted because the Timeline linked here for a month their range touches. */
+  readonly highlightIds = computed<ReadonlySet<number>>(() => {
     const params = this.queryParams();
     const y = Number(params.get('y'));
     const m = Number(params.get('m'));
-    if (!y || !m) return null;
-    return this.tables().find((t) => t.year === y && t.month === m)?.id ?? null;
+    if (!y || !m) return new Set();
+    const first = monthStart(`${y}-${pad2(m)}`);
+    const last = monthEnd(`${y}-${pad2(m)}`);
+    return new Set(
+      this.tables()
+        .filter((t) => t.startDate != null && t.endDate != null && t.startDate <= last && t.endDate >= first)
+        .map((t) => t.id),
+    );
   });
 
   readonly today = new Date().toISOString().slice(0, 10);
@@ -112,11 +150,21 @@ export class Habits {
       this.notify.error('Give the habit table a name first');
       return;
     }
-    const parsed = this.parseMonth(this.newMonth());
-    this.api.createHabitTable({ name, year: parsed?.year ?? null, month: parsed?.month ?? null }).subscribe({
+    const startDate = this.newStart();
+    const endDate = this.newEnd();
+    if (!startDate || !endDate) {
+      this.notify.error('Pick a start date and an end date');
+      return;
+    }
+    if (endDate < startDate) {
+      this.notify.error('The end date must be on or after the start date');
+      return;
+    }
+    this.api.createHabitTable({ name, startDate, endDate }).subscribe({
       next: () => {
         this.newName.set('');
-        this.newMonth.set(new Date().toISOString().slice(0, 7));
+        this.newStart.set(monthStart(new Date().toISOString().slice(0, 7)));
+        this.newEnd.set(monthEnd(new Date().toISOString().slice(0, 7)));
         this.notify.success('Habit table created');
         this.load();
       },
@@ -124,31 +172,46 @@ export class Habits {
     });
   }
 
-  monthValue(table: HabitTable): string {
-    return table.year != null && table.month != null ? `${table.year}-${pad2(table.month)}` : '';
+  /** New table: moving the start past the end drags the end along, keeping the span. */
+  setNewStart(value: string): void {
+    const span = this.newStart() && this.newEnd() ? daysBetween(this.newStart(), this.newEnd()) : 0;
+    this.newStart.set(value);
+    if (value && this.newEnd() && this.newEnd() < value) this.newEnd.set(addDays(value, Math.max(0, span)));
   }
 
-  onMonthChange(table: HabitTable, value: string): void {
-    const parsed = this.parseMonth(value);
-    this.api
-      .updateHabitTable(table.id, { year: parsed?.year ?? null, month: parsed?.month ?? null })
-      .subscribe({
-        next: () => {
-          this.notify.success(parsed ? 'Month assigned — weekly tables generated' : 'Month unassigned');
-          this.load();
-        },
-        error: (err) => {
-          // e.g. the month already has a table — snap the picker back.
-          this.notify.fromError(err);
-          this.load();
-        },
-      });
-  }
-
-  private parseMonth(value: string): { year: number; month: number } | null {
-    const match = /^(\d{4})-(\d{2})$/.exec(value.trim());
-    if (!match) return null;
-    return { year: Number(match[1]), month: Number(match[2]) };
+  /**
+   * Change one end of an existing table's range. An empty or rejected pick is
+   * put back in the input by hand: the bound model did not change, so Angular
+   * would otherwise leave the rejected value showing.
+   */
+  onRangeChange(table: HabitTable, which: 'start' | 'end', input: HTMLInputElement): void {
+    const original = (which === 'start' ? table.startDate : table.endDate) ?? '';
+    const revert = () => {
+      input.value = original;
+    };
+    const value = input.value;
+    if (!value) {
+      revert();
+      return;
+    }
+    const startDate = which === 'start' ? value : (table.startDate ?? value);
+    const endDate = which === 'end' ? value : (table.endDate ?? value);
+    if (endDate < startDate) {
+      this.notify.error('The end date must be on or after the start date');
+      revert();
+      return;
+    }
+    this.api.updateHabitTable(table.id, { startDate, endDate }).subscribe({
+      next: () => {
+        this.notify.success('Range updated, weekly tables regenerated');
+        this.load();
+      },
+      error: (err) => {
+        // e.g. the range is longer than a table can span
+        this.notify.fromError(err);
+        revert();
+      },
+    });
   }
 
   setTableName(table: HabitTable, name: string): void {
@@ -255,14 +318,21 @@ export class Habits {
 
   // ---- View helpers ----
 
-  monthLabel(table: HabitTable): string {
-    return table.year != null && table.month != null
-      ? `${MONTH_NAMES[table.month - 1]} ${table.year}`
-      : 'No month assigned';
+  /** "9 Nov 2026 → 30 Nov 2026 · 22 days", or a prompt while the table has no dates. */
+  rangeLabel(table: HabitTable): string {
+    if (table.startDate == null || table.endDate == null) return 'No dates set';
+    const days = daysBetween(table.startDate, table.endDate) + 1;
+    return `${prettyDate(table.startDate)} → ${prettyDate(table.endDate)} · ${days} day${days === 1 ? '' : 's'}`;
   }
 
+  /** "WEEK 2 · 9 NOV – 15 NOV": the part of the week that is inside the range. */
   weekLabel(week: HabitWeek): string {
-    return `WEEK ${week.index} · ${week.startDate.slice(8)}–${week.endDate.slice(8)}`;
+    const inRange = week.days.filter((d) => d.inRange);
+    const first = inRange[0]?.date ?? week.startDate;
+    const last = inRange[inRange.length - 1]?.date ?? week.endDate;
+    return first === last
+      ? `WEEK ${week.index} · ${shortDay(first)}`
+      : `WEEK ${week.index} · ${shortDay(first)} – ${shortDay(last)}`;
   }
 
   dayNumber(date: string): string {
@@ -278,14 +348,14 @@ export class Habits {
     return date === this.today;
   }
 
-  /** done cells / in-month cells filled so far, e.g. "12/40". */
+  /** done cells / in-range cells filled so far, e.g. "12/40". */
   weekSummary(detail: HabitTableDetail, week: HabitWeek): string {
     const items = detail.items;
     if (!items.length) return '';
     let done = 0;
     let total = 0;
     for (const day of week.days) {
-      if (!day.inMonth) continue;
+      if (!day.inRange) continue;
       total += items.length;
       for (const item of items) if (this.isChecked(detail, item, day.date)) done++;
     }

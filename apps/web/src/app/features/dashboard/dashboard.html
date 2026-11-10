@@ -149,22 +149,22 @@
               }
             </div>
           } @else if (hs.current) {
-            <p class="hb-empty mono">This month's table has no habits yet.</p>
+            <p class="hb-empty mono">This table has no habits yet.</p>
           } @else {
-            <p class="hb-empty mono">No habit table for this month — create one in Habits.</p>
+            <p class="hb-empty mono">No habit table is running today. Create one in Habits.</p>
           }
 
           @if (habitTrend().length) {
             <div class="hb-trend mono">
               <span class="hb-trend-lbl">TREND</span>
               @for (m of habitTrend(); track m.key) {
-                <span class="hb-trend-cell">{{ m.label }} {{ m.pct }}%</span>
+                <span class="hb-trend-cell" [matTooltip]="m.title">{{ m.label }} {{ m.pct }}%</span>
               }
               @if (habitTrendDelta(); as delta) {
                 <span
                   class="hb-trend-delta"
                   [class.up]="delta.startsWith('+')"
-                  matTooltip="Change vs the previous month"
+                  matTooltip="Change vs the previous table"
                 >{{ delta }} pts</span>
               }
             </div>

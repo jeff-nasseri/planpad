@@ -3,7 +3,7 @@
     <div>
       <h1>Habits</h1>
       <p class="pp-page-subtitle">
-        Build habits by checking them off daily. Each table tracks one month, week by week.
+        Build habits by checking them off daily. Each table tracks a date range, week by week.
       </p>
     </div>
   </div>
@@ -17,21 +17,36 @@
       (ngModelChange)="newName.set($event)"
       placeholder="New habit table name (e.g. August habits)"
     />
-    <input
-      class="pp-input month-input mono"
-      type="month"
-      name="newMonth"
-      [ngModel]="newMonth()"
-      (ngModelChange)="newMonth.set($event)"
-      aria-label="Month this table tracks"
-    />
+    <label class="date-field">
+      <span class="date-lbl mono">START</span>
+      <input
+        class="pp-input date-input mono"
+        type="date"
+        name="newStart"
+        [ngModel]="newStart()"
+        (ngModelChange)="setNewStart($event)"
+        aria-label="First day this table tracks"
+      />
+    </label>
+    <label class="date-field">
+      <span class="date-lbl mono">END</span>
+      <input
+        class="pp-input date-input mono"
+        type="date"
+        name="newEnd"
+        [ngModel]="newEnd()"
+        (ngModelChange)="newEnd.set($event)"
+        [attr.min]="newStart() || null"
+        aria-label="Last day this table tracks"
+      />
+    </label>
     <button class="pp-btn" type="submit">
       <mat-icon>add</mat-icon> Add table
     </button>
   </form>
   <p class="create-hint mono">
-    Name the table, pick its month (pre-filled with this one), and Add. The weekly grids are
-    generated from the month.
+    Name the table, pick the first and last day it tracks (pre-filled with this month), and Add.
+    The weekly grids are generated from the range, and only days inside it can be ticked.
   </p>
 
   @if (loading() && !tables().length) {
@@ -41,12 +56,12 @@
   @if (!loading() && !tables().length) {
     <div class="pp-empty">
       <mat-icon>fact_check</mat-icon>
-      <p>No habit tables yet. Create one above and assign it to a month.</p>
+      <p>No habit tables yet. Create one above and give it a start and end date.</p>
     </div>
   }
 
   @for (table of tables(); track table.id) {
-    <div class="pp-card habit-card" [class.highlight]="highlightId() === table.id">
+    <div class="pp-card habit-card" [class.highlight]="highlightIds().has(table.id)">
       <div class="table-head">
         <input
           class="table-name"
@@ -56,19 +71,34 @@
           aria-label="Habit table name"
         />
         <span class="pp-spacer"></span>
-        <input
-          class="pp-input month-input mono"
-          type="month"
-          [ngModel]="monthValue(table)"
-          (ngModelChange)="onMonthChange(table, $event)"
-          [attr.aria-label]="'Month for ' + table.name"
-          matTooltip="The month this table tracks"
-        />
+        <label class="date-field">
+          <span class="date-lbl mono">START</span>
+          <input
+            class="pp-input date-input mono"
+            type="date"
+            [value]="table.startDate ?? ''"
+            (change)="onRangeChange(table, 'start', $any($event.target))"
+            [attr.aria-label]="'First day of ' + table.name"
+            matTooltip="The first day this table tracks"
+          />
+        </label>
+        <label class="date-field">
+          <span class="date-lbl mono">END</span>
+          <input
+            class="pp-input date-input mono"
+            type="date"
+            [value]="table.endDate ?? ''"
+            (change)="onRangeChange(table, 'end', $any($event.target))"
+            [attr.min]="table.startDate"
+            [attr.aria-label]="'Last day of ' + table.name"
+            matTooltip="The last day this table tracks"
+          />
+        </label>
         <button mat-icon-button color="warn" matTooltip="Delete table" (click)="deleteTable(table)">
           <mat-icon>delete</mat-icon>
         </button>
       </div>
-      <div class="month-line mono">{{ monthLabel(table) }}</div>
+      <div class="range-line mono">{{ rangeLabel(table) }}</div>
 
       <!-- Habit items admin -->
       <div class="items-admin">
@@ -91,7 +121,7 @@
           <p class="no-items">No habits yet — add the first one above.</p>
         } @else if (!d.weeks.length) {
           <p class="no-items">
-            Assign this table to a month to generate its weekly tables.
+            Set a start and an end date to generate its weekly tables.
           </p>
           <div class="habit-plain-list">
             @for (item of d.items; track item.id) {
@@ -125,7 +155,7 @@
                         <th
                           class="col-day mono"
                           [class.weekend]="isWeekendIndex(i)"
-                          [class.outside]="!day.inMonth"
+                          [class.outside]="!day.inRange"
                           [class.today]="isToday(day.date)"
                         >
                           <span class="dow">{{ ['MON','TUE','WED','THU','FRI','SAT','SUN'][i] }}</span>
@@ -143,9 +173,9 @@
                           <td
                             class="col-day"
                             [class.weekend]="isWeekendIndex(i)"
-                            [class.outside]="!day.inMonth"
+                            [class.outside]="!day.inRange"
                           >
-                            @if (day.inMonth) {
+                            @if (day.inRange) {
                               <button
                                 type="button"
                                 class="hb-cb"

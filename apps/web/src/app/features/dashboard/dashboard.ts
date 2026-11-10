@@ -87,27 +87,28 @@ export class Dashboard {
   readonly calendar = signal<CalendarResponse | null>(null);
   readonly selectedCalDay = signal<CalendarDay | null>(null);
 
-  // Habit analytics (current month's table + month-over-month trend).
+  // Habit analytics (the table running today + a trend across tables).
   readonly habitStats = signal<HabitAnalytics | null>(null);
 
-  /** "AUG 26 64%" chips, oldest → newest, for the month-over-month trend. */
+  /** "1 NOV 26 64%" chips, oldest → newest, one per habit table, for the trend. */
   readonly habitTrend = computed(() => {
-    const months = this.habitStats()?.months ?? [];
-    return months.slice(-6).map((m) => ({
-      // Year-qualified: the same month name can recur across years.
-      key: `${m.year}-${m.month}`,
-      label: `${MONTH_NAMES[m.month - 1].slice(0, 3).toUpperCase()} ${String(m.year).slice(2)}`,
-      pct: Math.round(m.rate * 100),
-    }));
+    const ranges = this.habitStats()?.ranges ?? [];
+    return ranges.slice(-6).map((r) => {
+      const [y, m, d] = r.startDate.split('-').map(Number);
+      return {
+        key: r.tableId,
+        label: `${d} ${MONTH_NAMES[m - 1].slice(0, 3).toUpperCase()} ${String(y).slice(2)}`,
+        title: `${r.name} · ${r.startDate} to ${r.endDate}`,
+        pct: Math.round(r.rate * 100),
+      };
+    });
   });
 
-  /** Delta of the newest month vs the one before it, e.g. "+13" / "−5". */
+  /** Delta of the newest table vs the one before it, e.g. "+13" / "−5". */
   readonly habitTrendDelta = computed<string | null>(() => {
-    const months = this.habitStats()?.months ?? [];
-    if (months.length < 2) return null;
-    const delta = Math.round(
-      (months[months.length - 1].rate - months[months.length - 2].rate) * 100,
-    );
+    const ranges = this.habitStats()?.ranges ?? [];
+    if (ranges.length < 2) return null;
+    const delta = Math.round((ranges[ranges.length - 1].rate - ranges[ranges.length - 2].rate) * 100);
     return delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`;
   });
 
