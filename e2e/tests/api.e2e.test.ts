@@ -291,4 +291,74 @@ describe('PlanPad API (dockerized)', () => {
     const dupAfter = await call(`/api/routines/${dupId}`);
     expect(dupAfter.json.items.length).toBe(3);
   });
+
+  it('nests Health entries, moves them and refuses loops', async () => {
+    const group = (body: Record<string, unknown>) => call('/api/tables/groups', { method: 'POST', body });
+    const month = (await group({ section: 'workout', title: 'Month' })).json;
+    const a = (await group({ section: 'workout', title: 'Session A', parentId: month.id })).json;
+    const b = (await group({ section: 'workout', title: 'Session B', parentId: month.id })).json;
+    expect(month.parentId).toBeNull();
+    expect(a.parentId).toBe(month.id);
+
+    // A table is filed under the sub-entry, not the parent.
+    const table = (
+      await call('/api/tables', { method: 'POST', body: { section: 'workout', title: 'Warm-up' } })
+    ).json;
+    const filed = await call(`/api/tables/groups/${a.id}`, { method: 'PUT', body: { tableIds: [table.id] } });
+    expect(filed.json.tableIds).toEqual([table.id]);
+
+    // No loops, no self-nesting, no cross-section parents, no missing parents.
+    expect((await call(`/api/tables/groups/${month.id}`, { method: 'PUT', body: { parentId: a.id } })).status).toBe(400);
+    expect((await call(`/api/tables/groups/${a.id}`, { method: 'PUT', body: { parentId: a.id } })).status).toBe(400);
+    const diet = (await group({ section: 'diet', title: 'Month' })).json;
+    expect((await call(`/api/tables/groups/${a.id}`, { method: 'PUT', body: { parentId: diet.id } })).status).toBe(400);
+    expect((await call(`/api/tables/groups/${a.id}`, { method: 'PUT', body: { parentId: 999999 } })).status).toBe(404);
+
+    // Move a sub-entry to the top level and back (null clears the parent).
+    const top = await call(`/api/tables/groups/${b.id}`, { method: 'PUT', body: { parentId: null } });
+    expect(top.json.parentId).toBeNull();
+    const back = await call(`/api/tables/groups/${b.id}`, { method: 'PUT', body: { parentId: month.id } });
+    expect(back.json.parentId).toBe(month.id);
+
+    // Deleting the parent keeps the sub-entries (one level up) and the tables.
+    const outer = (await group({ section: 'workout', title: 'Outer' })).json;
+    await call(`/api/tables/groups/${month.id}`, { method: 'PUT', body: { parentId: outer.id } });
+    expect((await call(`/api/tables/groups/${month.id}`, { method: 'DELETE' })).status).toBe(204);
+    const groups = (await call('/api/tables/groups?section=workout')).json as Array<{ id: number; parentId: number | null }>;
+    expect(groups.find((g) => g.id === a.id)?.parentId).toBe(outer.id);
+    expect(groups.find((g) => g.id === b.id)?.parentId).toBe(outer.id);
+    expect(((await call('/api/tables?section=workout')).json as Array<{ id: number }>).some((t) => t.id === table.id)).toBe(true);
+  });
+
+  it('links Health entries across sections symmetrically', async () => {
+    const group = (body: Record<string, unknown>) => call('/api/tables/groups', { method: 'POST', body });
+    const workout = (await group({ section: 'workout', title: 'Plan' })).json;
+    const diet = (await group({ section: 'diet', title: 'Plan' })).json;
+    expect(diet.linkedIds).toEqual([]);
+
+    // Linking from one side shows on both sides.
+    const linked = await call(`/api/tables/groups/${diet.id}`, { method: 'PUT', body: { linkedIds: [workout.id] } });
+    expect(linked.json.linkedIds).toEqual([workout.id]);
+    const all = (await call('/api/tables/groups')).json as Array<{ id: number; linkedIds: number[] }>;
+    expect(all.find((g) => g.id === workout.id)?.linkedIds).toEqual([diet.id]);
+
+    // Other edits keep the links; same-section and self links are refused.
+    const renamed = await call(`/api/tables/groups/${diet.id}`, { method: 'PUT', body: { title: 'Diet plan' } });
+    expect(renamed.json.linkedIds).toEqual([workout.id]);
+    const sibling = (await group({ section: 'workout', title: 'Other plan' })).json;
+    expect((await call(`/api/tables/groups/${workout.id}`, { method: 'PUT', body: { linkedIds: [sibling.id] } })).status).toBe(400);
+    expect((await call(`/api/tables/groups/${workout.id}`, { method: 'PUT', body: { linkedIds: [workout.id] } })).status).toBe(400);
+    expect((await call(`/api/tables/groups/${workout.id}`, { method: 'PUT', body: { linkedIds: [999999] } })).status).toBe(404);
+
+    // Links survive an export / import round trip and vanish with a deleted entry.
+    const exported = await call('/api/settings/export');
+    expect(exported.json.tables.table_group_link.length).toBeGreaterThan(0);
+    expect((await call('/api/settings/import', { method: 'POST', body: exported.json })).status).toBe(200);
+    const after = (await call('/api/tables/groups')).json as Array<{ id: number; linkedIds: number[] }>;
+    expect(after.find((g) => g.id === diet.id)?.linkedIds).toEqual([workout.id]);
+
+    expect((await call(`/api/tables/groups/${workout.id}`, { method: 'DELETE' })).status).toBe(204);
+    const final = (await call('/api/tables/groups')).json as Array<{ id: number; linkedIds: number[] }>;
+    expect(final.find((g) => g.id === diet.id)?.linkedIds).toEqual([]);
+  });
 });

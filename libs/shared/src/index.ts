@@ -652,13 +652,23 @@ export interface CustomTableInput {
 /**
  * An "entry" — a collapsible, titled group of tables within a section, used to
  * file related tables together (e.g. all workout tables for one programme).
+ *
+ * Entries nest: an entry can hold other entries (`parentId`), so a "month" can
+ * hold one entry per session, each with its own tables. Collapsing an entry
+ * hides everything under it. An entry can also be linked to entries of *other*
+ * sections (`linkedIds`) — e.g. a diet plan to the workout plan it goes with.
+ * Links are symmetric: if A lists B, B lists A.
  */
 export interface TableGroup {
   id: number;
   section: TableSection;
   title: string;
-  /** ordered ids of the tables filed under this entry. */
+  /** id of the entry this one is nested in (same section), or null at the top level. */
+  parentId: number | null;
+  /** ordered ids of the tables filed directly under this entry. */
   tableIds: number[];
+  /** ids of entries in other sections this entry is linked to (symmetric). */
+  linkedIds: number[];
   collapsed: boolean;
   sortOrder: number;
   createdAt: string;
@@ -668,7 +678,10 @@ export interface TableGroup {
 export interface TableGroupInput {
   section: TableSection;
   title?: string;
+  parentId?: number | null;
   tableIds?: number[];
+  /** replaces the whole set of links of this entry. */
+  linkedIds?: number[];
   collapsed?: boolean;
   sortOrder?: number;
 }

@@ -290,11 +290,13 @@ export const mapCustomTable = (r: Row): CustomTable => ({
   updatedAt: r.updated_at,
 });
 
-export const mapTableGroup = (r: Row): TableGroup => ({
+export const mapTableGroup = (r: Row, linkedIds: number[] = []): TableGroup => ({
   id: r.id,
   section: r.section as TableSection,
   title: r.title,
+  parentId: r.parent_id ?? null,
   tableIds: parseJsonArray<number>(r.table_ids),
+  linkedIds,
   collapsed: !!r.collapsed,
   sortOrder: r.sort_order,
   createdAt: r.created_at,

@@ -40,7 +40,9 @@ Your data lives in one SQLite file on your own machine.
 - **Burnout** log: a 0–10 level bar, a colour (red / orange / green), a description,
   a reason, and selectable factor tiles, each with its own icon.
 - **Fun** log: a 0–10 level bar and a description for the moments you enjoyed.
-- **Health** section for tracking health notes alongside the rest of your life.
+- **Health** section for tracking health notes alongside the rest of your life:
+  medicine, workout and diet tables, filed under collapsible **entries** that nest
+  (month → session → tables) and can be **linked across tabs** (a diet plan ↔ its workout plan).
 - **Pages**: nested markdown pages and sub-pages with a live editor. Folders
   collapse/expand, selecting a folder shows an overview (item / sub-folder / page
   counts) in the main panel, pages can be **dragged to re-parent** them, and you can

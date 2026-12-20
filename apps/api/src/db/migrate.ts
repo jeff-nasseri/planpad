@@ -162,11 +162,21 @@ CREATE TABLE IF NOT EXISTS table_group (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   section     TEXT    NOT NULL,
   title       TEXT    NOT NULL DEFAULT '',
+  parent_id   INTEGER REFERENCES table_group(id) ON DELETE SET NULL,
   table_ids   TEXT    NOT NULL DEFAULT '[]',
   collapsed   INTEGER NOT NULL DEFAULT 0,
   sort_order  INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT    NOT NULL,
   updated_at  TEXT    NOT NULL
+);
+
+-- Symmetric links between entries of different Health sections (e.g. a diet
+-- plan <-> the workout plan it goes with). One row per pair, a_id < b_id.
+CREATE TABLE IF NOT EXISTS table_group_link (
+  a_id INTEGER NOT NULL REFERENCES table_group(id) ON DELETE CASCADE,
+  b_id INTEGER NOT NULL REFERENCES table_group(id) ON DELETE CASCADE,
+  PRIMARY KEY (a_id, b_id),
+  CHECK (a_id < b_id)
 );
 
 CREATE TABLE IF NOT EXISTS cost_category (
@@ -288,6 +298,7 @@ CREATE INDEX IF NOT EXISTS idx_check_week          ON routine_check(week_id);
 CREATE INDEX IF NOT EXISTS idx_backlog_week        ON backlog_card(week_id);
 CREATE INDEX IF NOT EXISTS idx_note_week           ON note(week_id);
 CREATE INDEX IF NOT EXISTS idx_page_parent         ON page(parent_id);
+CREATE INDEX IF NOT EXISTS idx_table_group_link_b ON table_group_link(b_id);
 
 CREATE TABLE IF NOT EXISTS login_event (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -332,6 +343,7 @@ export const DATA_TABLES = [
   'fun',
   'custom_table',
   'table_group',
+  'table_group_link',
   'cost_category',
   'cost_group',
   'cost_item',
@@ -368,6 +380,14 @@ export function migrate(): void {
 /** Add columns introduced after the initial schema (for existing databases). */
 function ensureColumns(): void {
   const db = getDb();
+
+  // Health entries used to be flat; they now nest (parent_id). Existing rows stay top-level.
+  const groupCols = (db.prepare('PRAGMA table_info(table_group)').all() as Array<{ name: string }>).map(
+    (c) => c.name,
+  );
+  if (!groupCols.includes('parent_id')) {
+    db.exec('ALTER TABLE table_group ADD COLUMN parent_id INTEGER REFERENCES table_group(id) ON DELETE SET NULL');
+  }
 
   // Habit tables used to track one month (year + month, one table per month).
   // They now track a date range: add the columns, turn each existing month into

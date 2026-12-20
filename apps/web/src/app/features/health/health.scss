@@ -22,7 +22,9 @@
   font-weight: 600;
   border-radius: 9px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 
   mat-icon {
     font-size: 18px;
@@ -144,6 +146,10 @@
   &.danger:hover {
     color: var(--pp-level-critical);
   }
+  /* an entry that already has links keeps its link button tinted */
+  &.active {
+    color: var(--pp-amber);
+  }
 
   mat-icon {
     font-size: 17px;
@@ -157,6 +163,103 @@
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+}
+
+/* Sub-entries nest inside their parent; the rail on the left shows what belongs to what. */
+.entry-children {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 0 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--pp-border);
+}
+
+.entry-card.nested {
+  padding: 10px 10px 12px;
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+  box-shadow: none;
+
+  .entry-title {
+    font-size: 14px;
+  }
+}
+
+/* Jump target: briefly ring the entry a link pointed at. */
+.entry-card.flash {
+  animation: entry-flash 2.2s ease-out;
+}
+@keyframes entry-flash {
+  0%,
+  35% {
+    box-shadow: 0 0 0 3px var(--pp-amber);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+/* Links to entries of the other sections (diet <-> workout ...). */
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0 36px;
+}
+
+.entry-links-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: var(--pp-faint);
+}
+
+.entry-link-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--pp-border);
+  border-radius: 999px;
+  background: var(--pp-amber-tint-soft, rgba(0, 0, 0, 0.05));
+  overflow: hidden;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: transparent;
+    color: var(--pp-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 8px 3px 10px;
+
+    mat-icon {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      color: var(--pp-amber);
+    }
+  }
+
+  .entry-link-remove {
+    padding: 3px 6px 3px 2px;
+    color: var(--pp-faint);
+  }
+}
+
+/* Section label inside the link / move menus. */
+.menu-heading {
+  padding: 8px 16px 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--pp-faint);
 }
 
 .entry-table {

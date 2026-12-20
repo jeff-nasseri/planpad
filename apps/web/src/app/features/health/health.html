@@ -1,3 +1,213 @@
+<!--
+  One entry card. Rendered recursively through this template: an entry shows its
+  sub-entries first, then the tables filed directly under it. Collapsing an
+  entry hides everything inside it.
+-->
+<ng-template #entryTpl let-g let-depth="depth">
+  <div
+    class="pp-card entry-card"
+    [class.nested]="depth > 0"
+    [class.flash]="highlightId() === g.id"
+    [id]="'entry-' + g.id"
+  >
+    <div class="entry-head">
+      <button
+        type="button"
+        class="entry-chevron"
+        (click)="toggleCollapse(g)"
+        [attr.aria-expanded]="!g.collapsed"
+        [attr.aria-label]="g.collapsed ? 'Expand entry' : 'Collapse entry'"
+      >
+        <mat-icon>{{ g.collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
+      </button>
+      <input
+        class="entry-title"
+        [ngModel]="g.title"
+        (ngModelChange)="setGroupTitle(g, $event)"
+        (blur)="persistGroupTitle(g)"
+        placeholder="Entry title"
+        aria-label="Entry title"
+      />
+      <span class="entry-count mono">{{ entrySummary(g) }}</span>
+      <button
+        type="button"
+        class="pp-btn ghost entry-add"
+        [matMenuTriggerFor]="addTableMenu"
+        [disabled]="!looseTables().length"
+        matTooltip="File an ungrouped table under this entry"
+      >
+        <mat-icon>add</mat-icon> Add table
+      </button>
+      <mat-menu #addTableMenu="matMenu">
+        @for (t of looseTables(); track t.id) {
+          <button mat-menu-item (click)="addToGroup(g, t)">
+            <mat-icon>table_chart</mat-icon>
+            <span>{{ t.title || 'Untitled table' }}</span>
+          </button>
+        }
+      </mat-menu>
+      <button
+        type="button"
+        class="entry-icon-btn"
+        (click)="newGroup(g)"
+        matTooltip="Add a sub-entry inside this entry"
+        aria-label="Add sub-entry"
+      >
+        <mat-icon>create_new_folder</mat-icon>
+      </button>
+      <button
+        type="button"
+        class="entry-icon-btn"
+        [class.active]="g.linkedIds.length"
+        [matMenuTriggerFor]="linkMenu"
+        matTooltip="Link to an entry of another section (e.g. diet ↔ workout)"
+        aria-label="Link to another section"
+      >
+        <mat-icon>link</mat-icon>
+      </button>
+      <mat-menu #linkMenu="matMenu">
+        <div class="menu-heading mono">Link this entry to…</div>
+        @for (t of linkTargets(g); track t.group.id) {
+          <button mat-menu-item (click)="linkGroup(g, t.group)">
+            <mat-icon>{{ sectionIcon[t.group.section] }}</mat-icon>
+            <span>{{ t.label }}</span>
+          </button>
+        } @empty {
+          <button mat-menu-item disabled>
+            <span>No other entries to link to</span>
+          </button>
+        }
+      </mat-menu>
+      <button
+        type="button"
+        class="entry-icon-btn"
+        [matMenuTriggerFor]="moveMenu"
+        matTooltip="Reorder or move this entry"
+        aria-label="Move entry"
+      >
+        <mat-icon>drive_file_move</mat-icon>
+      </button>
+      <mat-menu #moveMenu="matMenu">
+        <button mat-menu-item [disabled]="!canMoveSibling(g, -1)" (click)="moveSibling(g, -1)">
+          <mat-icon>arrow_upward</mat-icon>
+          <span>Move up</span>
+        </button>
+        <button mat-menu-item [disabled]="!canMoveSibling(g, 1)" (click)="moveSibling(g, 1)">
+          <mat-icon>arrow_downward</mat-icon>
+          <span>Move down</span>
+        </button>
+        @if (g.parentId !== null) {
+          <button mat-menu-item (click)="moveGroup(g, null)">
+            <mat-icon>vertical_align_top</mat-icon>
+            <span>Move to top level</span>
+          </button>
+        }
+        @if (moveTargets(g).length) {
+          <div class="menu-heading mono">Move into…</div>
+        }
+        @for (t of moveTargets(g); track t.group.id) {
+          <button mat-menu-item (click)="moveGroup(g, t.group.id)">
+            <mat-icon>folder</mat-icon>
+            <span>{{ t.label }}</span>
+          </button>
+        }
+      </mat-menu>
+      <button
+        type="button"
+        class="entry-icon-btn"
+        (click)="cloneGroup(g)"
+        matTooltip="Clone entry (copies its sub-entries and all their tables)"
+        aria-label="Clone entry"
+      >
+        <mat-icon>content_copy</mat-icon>
+      </button>
+      <button
+        type="button"
+        class="entry-icon-btn danger"
+        (click)="deleteGroup(g)"
+        matTooltip="Delete entry (its tables are kept)"
+        aria-label="Delete entry"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+
+    @if (linkedGroups(g).length) {
+      <div class="entry-links">
+        <mat-icon class="entry-links-icon">link</mat-icon>
+        @for (l of linkedGroups(g); track l.id) {
+          <span class="entry-link-chip">
+            <button
+              type="button"
+              class="entry-link-go"
+              (click)="goToEntry(l)"
+              [matTooltip]="'Go to ' + sectionLabels[l.section] + ' · ' + pathOf(l)"
+            >
+              <mat-icon>{{ sectionIcon[l.section] }}</mat-icon>
+              {{ sectionLabels[l.section] }} · {{ pathOf(l) }}
+            </button>
+            <button
+              type="button"
+              class="entry-link-remove"
+              (click)="unlinkGroup(g, l)"
+              matTooltip="Remove this link"
+              aria-label="Remove link"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </span>
+        }
+      </div>
+    }
+
+    @if (!g.collapsed) {
+      @if (childGroups(g).length) {
+        <div class="entry-children">
+          @for (c of childGroups(g); track c.id) {
+            <ng-container
+              *ngTemplateOutlet="entryTpl; context: { $implicit: c, depth: depth + 1 }"
+            />
+          }
+        </div>
+      }
+
+      @if (tablesInGroup(g).length) {
+        <div class="entry-tables" cdkDropList (cdkDropListDropped)="dropInGroup(g, $event)">
+          @for (t of tablesInGroup(g); track t.id) {
+            <div class="entry-table" cdkDrag>
+              <div class="entry-table-bar">
+                <mat-icon class="entry-drag" cdkDragHandle matTooltip="Drag to reorder"
+                  >drag_indicator</mat-icon
+                >
+                <span class="entry-table-name mono">{{ t.title || 'Untitled table' }}</span>
+                <button
+                  type="button"
+                  class="entry-icon-btn"
+                  (click)="removeFromGroup(g, t)"
+                  matTooltip="Remove from entry (table is kept)"
+                  aria-label="Remove from entry"
+                >
+                  <mat-icon>exit_to_app</mat-icon>
+                </button>
+              </div>
+              <app-table-view
+                [table]="t"
+                (tableChange)="onTableChange($event)"
+                (clone)="cloneTable(t)"
+                (remove)="removeTable(t)"
+              />
+            </div>
+          }
+        </div>
+      } @else if (!childGroups(g).length) {
+        <div class="entry-empty mono">
+          Nothing in this entry yet — use “Add table” to file a table here, or add a sub-entry.
+        </div>
+      }
+    }
+  </div>
+</ng-template>
+
 <div class="pp-page health">
   <div class="pp-page-header">
     <div>
@@ -38,101 +248,9 @@
 
   @if (hasContent()) {
     <div class="health-board">
-      <!-- Entries: collapsible groups of related tables -->
-      @for (g of groups(); track g.id) {
-        <div class="pp-card entry-card">
-          <div class="entry-head">
-            <button
-              type="button"
-              class="entry-chevron"
-              (click)="toggleCollapse(g)"
-              [attr.aria-expanded]="!g.collapsed"
-              [attr.aria-label]="g.collapsed ? 'Expand entry' : 'Collapse entry'"
-            >
-              <mat-icon>{{ g.collapsed ? 'chevron_right' : 'expand_more' }}</mat-icon>
-            </button>
-            <input
-              class="entry-title"
-              [ngModel]="g.title"
-              (ngModelChange)="setGroupTitle(g, $event)"
-              (blur)="persistGroupTitle(g)"
-              placeholder="Entry title"
-              aria-label="Entry title"
-            />
-            <span class="entry-count mono">
-              {{ tablesInGroup(g).length }} table{{ tablesInGroup(g).length === 1 ? '' : 's' }}
-            </span>
-            <button
-              type="button"
-              class="pp-btn ghost entry-add"
-              [matMenuTriggerFor]="addTableMenu"
-              [disabled]="!looseTables().length"
-              matTooltip="File an ungrouped table under this entry"
-            >
-              <mat-icon>add</mat-icon> Add table
-            </button>
-            <mat-menu #addTableMenu="matMenu">
-              @for (t of looseTables(); track t.id) {
-                <button mat-menu-item (click)="addToGroup(g, t)">
-                  <mat-icon>table_chart</mat-icon>
-                  <span>{{ t.title || 'Untitled table' }}</span>
-                </button>
-              }
-            </mat-menu>
-            <button
-              type="button"
-              class="entry-icon-btn"
-              (click)="cloneGroup(g)"
-              matTooltip="Clone entry (copies all its tables)"
-              aria-label="Clone entry"
-            >
-              <mat-icon>content_copy</mat-icon>
-            </button>
-            <button
-              type="button"
-              class="entry-icon-btn danger"
-              (click)="deleteGroup(g)"
-              matTooltip="Delete entry (its tables are kept)"
-              aria-label="Delete entry"
-            >
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
-
-          @if (!g.collapsed) {
-            @if (tablesInGroup(g).length) {
-              <div class="entry-tables" cdkDropList (cdkDropListDropped)="dropInGroup(g, $event)">
-                @for (t of tablesInGroup(g); track t.id) {
-                  <div class="entry-table" cdkDrag>
-                    <div class="entry-table-bar">
-                      <mat-icon class="entry-drag" cdkDragHandle matTooltip="Drag to reorder">drag_indicator</mat-icon>
-                      <span class="entry-table-name mono">{{ t.title || 'Untitled table' }}</span>
-                      <button
-                        type="button"
-                        class="entry-icon-btn"
-                        (click)="removeFromGroup(g, t)"
-                        matTooltip="Remove from entry (table is kept)"
-                        aria-label="Remove from entry"
-                      >
-                        <mat-icon>exit_to_app</mat-icon>
-                      </button>
-                    </div>
-                    <app-table-view
-                      [table]="t"
-                      (tableChange)="onTableChange($event)"
-                      (clone)="cloneTable(t)"
-                      (remove)="removeTable(t)"
-                    />
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="entry-empty mono">
-                No tables in this entry yet — use “Add table” to file one here.
-              </div>
-            }
-          }
-        </div>
+      <!-- Entries: collapsible groups of related tables; they nest and link across sections -->
+      @for (g of rootGroups(); track g.id) {
+        <ng-container *ngTemplateOutlet="entryTpl; context: { $implicit: g, depth: 0 }" />
       }
 
       <!-- Loose tables (not filed under any entry) -->

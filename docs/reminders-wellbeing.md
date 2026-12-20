@@ -17,7 +17,7 @@ A burnout entry belongs to a date and records a level from 0 (low) to 10 (high),
 
 A fun entry is the lighter mirror: a date, a 0-10 level and a description of what you enjoyed. No colour, reason or factors.
 
-Health is three sub-sections, Medicine, Workout and Diet, each holding any number of Table View tables: user-defined grids with custom columns, markdown cells and optional row colours. Related tables can be filed under collapsible "entries" (for example one entry per training split) and reordered by drag and drop.
+Health is three sub-sections, Medicine, Workout and Diet, each holding any number of Table View tables: user-defined grids with custom columns, markdown cells and optional row colours. Related tables can be filed under collapsible "entries" (for example one entry per training split) and reordered by drag and drop. Entries nest: a "month" entry can hold one sub-entry per session, each with its own tables, and collapsing an entry hides everything inside it. An entry can also be linked to entries of the other sections, so a diet plan and the workout plan it goes with point at each other.
 
 ## Using it
 
@@ -28,12 +28,14 @@ Health is three sub-sections, Medicine, Workout and Diet, each holding any numbe
 5. Open Fun and press New entry. Same pattern, smaller form: date, level slider and a "What did you enjoy?" description. Cards show the date, the n/10 level with a bar, and the text.
 6. Open Health and pick a tab: Medicine, Workout or Diet. Press New table to create one; it arrives with starter columns suited to the tab (Medicine: Supplement, Dose, When, Notes; Workout: Exercise, Sets, Reps, Intensity; Diet: Meal, Food, Amount, Notes) and one empty row. Rename it, reshape the columns and type straight into the cells; edits save on their own.
 7. Press New entry to create a collapsible group, name it in place, then use its Add table menu to file ungrouped tables under it. Drag tables to reorder them inside an entry, use the exit icon to send one back to the top level, the copy icon to clone a whole entry with all its tables, or the bin to delete the entry; its tables are kept and return to the top level.
+8. Entries can hold other entries. Press the folder-plus icon on an entry to add a sub-entry inside it (for example a month entry with one sub-entry per session), and file tables under the sub-entries as in step 7. Collapsing the outer entry hides all of its sub-entries and tables, and its header still says what it holds ("3 sub-entries · 12 tables"). The move icon reorders an entry among its siblings (Move up, Move down) or moves it into another entry of the same tab, or back to the top level. Cloning an entry copies its sub-entries and all their tables.
+9. Press the link icon on an entry to link it to an entry in another tab, for example a Diet entry to the Workout entry it is meant for. The link shows as a chip under the entry's header on both sides. Click a chip to jump to the other entry: the page switches tab, opens any collapsed entry above it, scrolls to it and highlights it for a moment. The cross icon on a chip removes the link from both sides.
 
 ## Good to know
 
 - Reminders have no dates or notifications; severity is the whole scheduling model. If something must happen on a day, put it on the calendar and keep the reminder as the nag.
 - The critical alert shows once per app entry and stays up for about nine seconds; refresh the page or log in again to see it again.
-- Deleting anything on these pages asks for confirmation and cannot be undone. Deleting a Health entry is the exception that keeps its contents: only the grouping is removed.
+- Deleting anything on these pages asks for confirmation and cannot be undone. Deleting a Health entry is the exception that keeps its contents: its tables return to the top level, its sub-entries move up one level and only its links to other tabs are removed.
 - Reminder titles are capped at 200 characters; descriptions, burnout text and fun text at 10,000.
 - Burnout and Fun load 24 entries at a time; a Load more button appears while older entries remain. Both lists sort by date, newest first.
 - Two entries can share a date: nothing stops you logging burnout twice for the same day, so you can record a morning and an evening reading.
@@ -41,6 +43,8 @@ Health is three sub-sections, Medicine, Workout and Diet, each holding any numbe
 - The four burnout factors are a fixed list in the code, not editable in the UI.
 - Health tables autosave as you type, debounced per table, so a burst of edits becomes one save about half a second after you stop.
 - A table lives in at most one Health entry; filing it under a second entry pulls it out of the first. Limits per table: 50 columns, 2,000 rows, 20,000 characters per cell.
-- Cloning a table or entry copies columns, rows and row colours into an independent "(copy)"; later edits do not flow between the original and the copy.
+- Cloning a table or entry copies columns, rows and row colours into an independent "(copy)"; later edits do not flow between the original and the copy. A cloned entry is not linked to anything: links are not copied, so a copied plan starts unlinked.
+- Entries nest inside entries of the same tab only. The server refuses an entry inside itself or one of its own sub-entries, and a link between two entries of the same tab. Links are stored once per pair and read from both sides.
+- Health entries and links are part of the JSON export and import (`table_group.parent_id` and the `table_group_link` table); exports made before this feature import as flat, unlinked entries.
 
 Source: `apps/web/src/app/features/{reminders,burnout,fun,health}` · `apps/api/src/routes/{reminders,burnout,fun,tables}.ts` · `/api/reminders`, `/api/reminders/summary`, `/api/burnout`, `/api/fun`, `/api/tables`, `/api/tables/groups`
