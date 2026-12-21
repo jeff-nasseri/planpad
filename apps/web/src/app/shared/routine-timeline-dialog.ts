@@ -17,6 +17,7 @@ import {
   RoutineTimeline,
   type RoutineDeleteRequest,
   type RoutineEditRequest,
+  type RoutinePasteRequest,
   type RoutineSlotRequest,
   type RoutineTimeChange,
 } from './routine-timeline';
@@ -46,6 +47,7 @@ export interface RoutineTimelineDialogData {
         (timeChange)="onTimeChange($event)"
         (slotCreate)="onSlotCreate($event)"
         (itemEdit)="onItemEdit($event)"
+        (itemPaste)="onItemPaste($event)"
         (itemDelete)="onItemDelete($event)"
       />
     </mat-dialog-content>
@@ -109,6 +111,35 @@ export class RoutineTimelineDialog {
         endTime: e.endTime,
       })
       .subscribe({
+        error: (err) => {
+          this.notify.fromError(err);
+          this.reload();
+        },
+      });
+  }
+
+  /**
+   * A copied block was pasted into a slot: create a new item from it. The new
+   * block appears at once from the server's answer (it carries the new id), so it
+   * can be dragged or copied again straight away.
+   */
+  onItemPaste(req: RoutinePasteRequest): void {
+    const tableId = this.table().id;
+    this.changed = true;
+    this.api
+      .addRoutineItem(tableId, {
+        title: req.title,
+        timeLabel: req.timeLabel,
+        categoryId: req.categoryId,
+        dayOfWeek: req.dayOfWeek,
+        startTime: req.startTime,
+        endTime: req.endTime,
+      })
+      .subscribe({
+        next: (created) => {
+          this.table.update((t) => ({ ...t, items: [...(t.items ?? []), created] }));
+          this.notify.success(`Pasted “${req.title}”`);
+        },
         error: (err) => {
           this.notify.fromError(err);
           this.reload();

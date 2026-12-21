@@ -2,6 +2,10 @@
 .rtl2 {
   user-select: none;
 }
+/* focus lives on the timeline itself so Ctrl+C / Ctrl+V work after clicking a block */
+.rtl2:focus {
+  outline: none;
+}
 
 .rtl2-header,
 .rtl2-body {
@@ -115,6 +119,10 @@
 .rtl2-event.open {
   border-bottom-style: dashed;
 }
+.rtl2-event.selected {
+  outline: 2px solid color-mix(in srgb, var(--cat) 80%, white);
+  outline-offset: 1px;
+}
 .rtl2-event.dragging {
   cursor: grabbing;
   z-index: 6;
@@ -188,6 +196,18 @@
   font-size: 10.5px;
   color: var(--pp-faint);
   margin: 10px 2px 0;
+}
+.rtl2-clip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pp-amber-text);
+}
+.rtl2-clip mat-icon {
+  flex: none;
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
 }
 
 /* "+ New" placeholder following the pointer over an empty half-hour slot */
@@ -289,6 +309,11 @@
 .rtl2-menu-item:focus-visible {
   background: var(--pp-hollow);
   outline: none;
+}
+.rtl2-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+  background: transparent;
 }
 .rtl2-menu-item.danger,
 .rtl2-menu-item.danger mat-icon {

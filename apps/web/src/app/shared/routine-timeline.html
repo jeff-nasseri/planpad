@@ -1,8 +1,8 @@
-<div class="rtl2">
+<div class="rtl2" #root tabindex="0" aria-label="Week timeline" (keydown)="onKeydown($event)">
   <!-- Day headers (sticky while the times scroll) -->
   <div class="rtl2-header">
     <div class="rtl2-gutter"></div>
-    @for (col of days(); track col.day) {
+    @for (col of days; track col.day) {
       <div class="rtl2-dayhead mono" [class.weekend]="col.weekend">{{ col.name }}</div>
     }
   </div>
@@ -16,11 +16,12 @@
     </div>
 
     <!-- Day columns -->
-    @for (col of days(); track col.day) {
+    @for (col of days; track col.day) {
       <div
         class="rtl2-col"
         [class.weekend]="col.weekend"
         (click)="onColumnClick($event, col)"
+        (contextmenu)="onColumnContextMenu($event, col)"
         (pointermove)="onColumnMove($event, col)"
         (pointerleave)="onColumnLeave()"
       >
@@ -35,7 +36,7 @@
             </div>
           }
         }
-        @for (ev of col.events; track ev.item.id) {
+        @for (ev of col.events(); track ev.item.id) {
           <div
             [class]="eventClass(ev)"
             [style.top.px]="ev.top"
@@ -43,7 +44,7 @@
             [style.left.%]="ev.leftPct"
             [style.width]="'calc(' + ev.widthPct + '% - 2px)'"
             [style.transform]="ev.shiftPx ? 'translateX(' + ev.shiftPx + 'px)' : null"
-            [attr.title]="eventTitle(ev)"
+            [attr.title]="ev.dragging ? null : eventTitle(ev)"
             (pointerdown)="onEventPointerDown($event, ev, 'move')"
             (contextmenu)="onEventContextMenu($event, ev)"
             (pointermove)="onPointerMove($event)"
@@ -72,21 +73,54 @@
       No time set: {{ untimedText() }} — give an item a start &amp; end time to plot it.
     </p>
   }
+  @if (copied(); as c) {
+    <p class="rtl2-note rtl2-clip mono">
+      <mat-icon>content_copy</mat-icon>
+      Copied “{{ c.title }}”{{ c.minutes ? ' · ' + c.minutes + ' min' : '' }} — Ctrl+V pastes it at the
+      pointer, or right-click an empty slot → Paste.
+    </p>
+  }
   <p class="rtl2-note mono">
-    Click an empty slot to add an item · right-click a block to edit or delete it · drag a block to move it ·
-    drag its top / bottom edge to change start / end · snaps to 15 min. Changes save automatically.
+    Click an empty slot to add an item · right-click a block to copy, edit or delete it · select a block and
+    press Ctrl+C, then Ctrl+V over a slot to paste a copy · drag a block to move it · drag its top / bottom
+    edge to change start / end · snaps to 15 min. Changes save automatically.
   </p>
 </div>
 
 <!-- Right-click menu, rendered in a CDK overlay at the cursor -->
 <ng-template #menuTemplate>
-  @if (menu(); as m) {
+  @if (slotMenu(); as s) {
+    <div class="rtl2-menu" role="menu" (contextmenu)="$event.preventDefault()">
+      <div class="rtl2-menu-head">
+        <span class="rtl2-menu-title">{{ s.label }}</span>
+      </div>
+      @if (copied(); as c) {
+        <button type="button" role="menuitem" class="rtl2-menu-item" (click)="requestPaste()">
+          <mat-icon>content_paste</mat-icon>
+          <span>Paste “{{ c.title }}”</span>
+        </button>
+      } @else {
+        <button type="button" role="menuitem" class="rtl2-menu-item" disabled>
+          <mat-icon>content_paste</mat-icon>
+          <span>Paste (nothing copied)</span>
+        </button>
+      }
+      <button type="button" role="menuitem" class="rtl2-menu-item" (click)="requestCreate()">
+        <mat-icon>add</mat-icon>
+        <span>New item here</span>
+      </button>
+    </div>
+  } @else if (menu(); as m) {
     <div class="rtl2-menu" role="menu" (contextmenu)="$event.preventDefault()">
       <div class="rtl2-menu-head">
         <span class="rtl2-menu-dot ev-{{ m.color }}"></span>
         <span class="rtl2-menu-title">{{ m.item.title }}</span>
         <span class="rtl2-menu-when mono">{{ m.when }}</span>
       </div>
+      <button type="button" role="menuitem" class="rtl2-menu-item" (click)="requestCopy()">
+        <mat-icon>content_copy</mat-icon>
+        <span>Copy</span>
+      </button>
       <button type="button" role="menuitem" class="rtl2-menu-item" (click)="requestEdit()">
         <mat-icon>edit</mat-icon>
         <span>Edit item</span>
